@@ -858,6 +858,8 @@
     [data-slot="toggle"].border-transparent:not([data-slot="toggle-group"] *)
   ):not([data-sidebar-row],[data-sidebar="trigger"],[data-context-menu] *,[data-composer-item-id],[data-scroll-to-end],.bg-message-action,.bg-primary,.bg-destructive,.bg-secondary,[class*=":text-destructive"],[class*=":bg-destructive"],[class*=":bg-warning"])) {
     button:scope {
+      /* Press feedback uses a tint. Avoid reserving a scale layer for every icon in the conversation. */
+      will-change: auto;
       --pg-hit-radius: .5rem;
       --control-radius: var(--pg-hit-radius);
       --control-icon-color: currentColor;
