@@ -1,5 +1,4 @@
 [data-app-sidebar] :is(.bg-sidebar-row-active, .bg-sidebar-row-selected):not(:focus-visible) { --tw-ring-color: transparent; }
-.bg-sidebar.surface-grain { background-image: none; }
 
 /* Keep the titlebar spacing and shortcuts. Let environment labels keep their original breakpoints. */
 [data-app-sidebar] .drag-region a:has([aria-label="T3"]) + div:has(> button + button) { visibility: hidden !important; pointer-events: none !important; }
@@ -14,7 +13,8 @@
     --pg-rail-light: rgb(255 255 255 / 33%);
     --pg-side-label: #606060;
     --pg-status: #505050;
-    --pg-grain: var(--surface-grain, none) 0 0/128px 128px repeat;
+    /* Do not rasterize the SVG noise tile across the workspace on resize. */
+    --surface-grain: none;
   }
   :root.dark {
     --pg-focus: #0a84ff;
@@ -26,7 +26,7 @@
     --pg-status: #bebebe;
   }
   :root, :root.dark {
-    --pg-rail: var(--pg-grain), linear-gradient(to bottom, var(--pg-rail-light), transparent 19%, transparent 82%, color-mix(in srgb, var(--pg-rail-light) 40%, transparent)), var(--pg-rail-base);
+    --pg-rail: linear-gradient(to bottom, var(--pg-rail-light), transparent 19%, transparent 82%, color-mix(in srgb, var(--pg-rail-light) 40%, transparent)), var(--pg-rail-base);
   }
 
   /* T3 macOS Liquid. Use a quieter surface for reading and typing. */
@@ -52,7 +52,7 @@
     --pg-hover: rgb(0 0 0 / .06);
     --pg-pressed: rgb(0 0 0 / .105);
     --pg-glass-filter: blur(22px) saturate(165%);
-    --pg-input-filter: blur(14px) saturate(132%);
+    --pg-picker-filter: blur(14px) saturate(132%);
     --pg-thin-filter: blur(16px) saturate(140%);
     --pg-menu-shadow: 0 16px 38px -6px rgb(0 0 0 / .205), 0 3px 9px -2px rgb(0 0 0 / .105);
     --pg-input-shadow: 0 6px 22px -5px rgb(0 0 0 / .135), 0 1.5px 4px -1px rgb(0 0 0 / .045);
@@ -87,7 +87,7 @@
     --pg-hover: rgb(255 255 255 / .095);
     --pg-pressed: rgb(255 255 255 / .15);
     --pg-glass-filter: blur(24px) saturate(142%) brightness(.9);
-    --pg-input-filter: blur(14px) saturate(120%) brightness(.62);
+    --pg-picker-filter: blur(14px) saturate(120%) brightness(.62);
     --pg-thin-filter: blur(16px) saturate(140%) brightness(.93);
     --pg-menu-shadow: 0 16px 42px -5px rgb(0 0 0 / .44), 0 4px 14px -1px rgb(0 0 0 / .22);
     --pg-input-shadow: 0 6px 20px -4px rgb(0 0 0 / .22), 0 1px 4px -1px rgb(0 0 0 / .11);
@@ -102,9 +102,9 @@
   }
   :root, :root.dark {
     --pg-alpha: clamp(57%, var(--glass-opacity, 70%), 100%);
-    --pg-face: color-mix(in srgb, var(--pg-menu-base) max(68%, var(--pg-alpha)), transparent);
-    --pg-input: color-mix(in srgb, var(--pg-input-base) var(--pg-input-alpha, var(--pg-alpha)), transparent);
-    --pg-lens: color-mix(in srgb, var(--pg-lens-base) var(--pg-alpha), transparent);
+    --pg-popup: color-mix(in srgb, var(--pg-menu-base) max(68%, var(--pg-alpha)), transparent);
+    --pg-input: color-mix(in srgb, var(--pg-input-base) var(--pg-input-alpha, var(--pg-alpha)), var(--app-theme-canvas));
+    --pg-lens: color-mix(in srgb, var(--pg-lens-base) var(--pg-alpha), var(--app-theme-canvas));
     --pg-sheet: color-mix(in srgb, var(--pg-sheet-base) calc(49% + var(--pg-alpha) * .51), transparent);
     --pg-light: linear-gradient(180deg, var(--pg-reflection), var(--pg-falloff) 16%, transparent 43% 59%, var(--pg-falloff) 86%, var(--pg-reflection));
     --pg-diffuse: linear-gradient(180deg, var(--pg-falloff), transparent 15px, transparent calc(100% - 13px), var(--pg-falloff));
@@ -112,7 +112,6 @@
     --pg-meniscus: inset 0 -3px 6px -2px var(--pg-rim-haze), inset 0 2px 3px -1px var(--pg-rim-haze);
     --pg-toolbar-surface: var(--pg-light), var(--pg-lens);
     --pg-toolbar-shadow: inset 0 .65px .4px var(--pg-rim), inset 0 -.6px .35px var(--pg-rim-haze), 0 0 0 .5px var(--pg-lens-line), var(--pg-low-shadow);
-    --pg-popup: var(--pg-grain), var(--pg-face);
     --pg-pop-shadow: var(--pg-edge), var(--pg-meniscus), var(--pg-menu-shadow);
     --pg-ctl-shadow: inset 0 .75px .5px rgb(255 255 255 / .36), inset 0 -.75px .5px rgb(0 0 0 / .09), 0 1px 2px rgb(0 0 0 / .09);
     --app-scrollbar-thumb: var(--pg-track);
@@ -210,7 +209,7 @@
     50% { opacity: 1; }
   }
   [data-app-sidebar] [data-thread-item] .text-info-foreground:has(> svg.lucide-circle-dashed),
-  [data-app-sidebar]:has([data-thread-item] .text-info-foreground > svg.lucide-circle-dashed) [data-testid="sidebar-working-shelf-toggle"] > span.truncate {
+  [data-app-sidebar] [data-testid="sidebar-working-shelf-toggle"] > span.truncate {
     color: var(--pg-running);
     & > span[aria-hidden="true"] {
       font-weight: 400;
@@ -272,10 +271,28 @@
     }
   }
 
-  /* The toolbar remains part of the titlebar. Only the floating scroll control needs its own material. */
-  [data-slot="sidebar-inset"].surface-grain, [data-workspace-area="conversation"].surface-grain {
-    background-image: none;
+  /* A visible minimap-wave box makes T3 run :root:has(audio:playing)
+     against recycled messages. Keep the jump button and all its markers.
+     For T3's optional system-audio capture, set --pg-wave-box: block on :root. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-persistent-gutter="true"] button:not([data-system-audio]) > .minimap-wave[aria-hidden="true"]:empty {
+      display: var(--pg-wave-box, contents);
+    }
+    :root:is([data-audible], [data-music-playing]) [data-persistent-gutter="true"]:not(:hover, :focus-within)
+    button:not([data-system-audio]) > .minimap-wave[aria-hidden="true"]:empty:not([hidden], [data-in-view])::before {
+      content: "";
+      position: absolute;
+      inset: -1px 0 -1px min(.5rem, 33.333%);
+      max-width: .75rem;
+      pointer-events: none;
+      mask: linear-gradient(#000 2px, transparent 2px);
+      mask-size: inherit;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--pg-status) 30%, transparent), transparent);
+      animation: pg-running-ring 2.65s ease-in-out infinite;
+    }
   }
+
+  /* The toolbar remains part of the titlebar. Only the floating scroll control needs its own material. */
   html[data-theme-id] [data-chat-header] {
     background: var(--app-theme-canvas);
     box-shadow: none;
@@ -283,7 +300,7 @@
   [data-scroll-to-end="true"]:not(:focus-visible) {
     background: var(--pg-toolbar-surface) !important;
     box-shadow: var(--pg-toolbar-shadow) !important;
-    backdrop-filter: var(--pg-thin-filter) !important;
+    backdrop-filter: none !important;
     border-color: transparent !important;
   }
   [data-scroll-to-end="true"]:enabled:hover {
@@ -293,7 +310,7 @@
     background: linear-gradient(var(--pg-pressed),var(--pg-pressed)), var(--pg-toolbar-surface) !important;
   }
   [data-thread-details-card] {
-    background: var(--pg-grain), var(--pg-diffuse), var(--pg-info) !important;
+    background: var(--pg-diffuse), var(--pg-info) !important;
     border-color: transparent !important;
     border-radius: 1.125rem;
     box-shadow: var(--pg-edge), var(--pg-low-shadow) !important;
@@ -320,7 +337,7 @@
   }
 
   /* Sidebar toggle. Keep the original button, accessible name and 28 pt target. */
-  [data-sidebar-control] button, [data-app-sidebar] button[data-sidebar="trigger"] {
+  button:is([data-sidebar-control] button, [data-app-sidebar] [data-sidebar="trigger"]) {
     --pg-toggle-ink: var(--pg-status);
     --control-icon-color: var(--pg-toggle-ink);
     border-radius: .5rem !important;
@@ -393,7 +410,8 @@
     transition: none !important;
   }
 
-  /* Use the existing composer glass layer so sticky banners and the context row stay aligned. */
+  /* Use T3’s own layers. Mix with the canvas once so text scrolling underneath
+     the editor or an attached banner never needs a fresh blur pass. */
   html[data-theme-id] [data-slot="composer-shell"] {
     --pg-radius: 1.5rem;
     --radius-2xl: var(--pg-radius);
@@ -412,13 +430,16 @@
   }
   [data-slot="composer-shell"]::before,
   [data-slot="composer-shell"][data-context-row] [data-slot="composer-host"]::before {
-    /* The editor overlaps moving text. Keep the live filter within its own bounds. */
     inset: 0 !important;
     clip-path: none;
     border: 0;
     border-radius: var(--pg-radius);
-    background: var(--pg-grain), var(--pg-diffuse), var(--pg-input) !important;
-    backdrop-filter: var(--pg-input-filter) !important;
+    background: var(--pg-diffuse), var(--pg-input) !important;
+    backdrop-filter: none !important;
+  }
+  [data-composer-banner-surface]::before {
+    background-color: var(--chat-composer-attached-surface, var(--pg-input)) !important;
+    backdrop-filter: none !important;
   }
   [data-slot="composer-shell"]:not(:has([data-composer-banner-surface="attached"])) [data-slot="composer-host"] {
     border-radius: var(--pg-radius);
@@ -445,7 +466,7 @@
   [data-slot="button"]:is(.bg-primary,.bg-destructive):enabled:not(:focus-visible) {
     box-shadow: var(--pg-ctl-shadow);
   }
-  /* Let scrolled text diffuse under the editor and fade out below its lower edge. */
+  /* Fade text below the editor without blurring the conversation. */
   @supports (anchor-scope: --pg-composer) {
     [data-chat-composer-overlay="true"].bottom-0 {
       anchor-scope: --pg-composer;
@@ -467,7 +488,7 @@
   }
 
   /* Menus and floating surfaces share a single raised material. Large content viewers keep their opaque backing. */
-  :is([data-slot="popover-popup"]:not(.bg-transparent):not(:has([data-thread-details-card])),[data-slot="preview-card-popup"],[data-slot="command-overlay-popup"],[data-slot="toast-popup"]) {
+  [data-slot]:where([data-slot="popover-popup"]:not(.bg-transparent):not(:has([data-thread-details-card])), [data-slot="preview-card-popup"], [data-slot="command-overlay-popup"], [data-slot="toast-popup"]) {
     background: var(--pg-popup) !important;
     background-clip: border-box !important;
     border-color: transparent !important;
@@ -475,22 +496,29 @@
     box-shadow: var(--pg-pop-shadow) !important;
     backdrop-filter: var(--pg-glass-filter) !important;
   }
-  :is([data-slot="command-dialog-popup"],[data-slot="dialog-popup"].dialog-glass:not([data-app-modal],.bg-transparent),[data-slot="alert-dialog-popup"]) {
-    background: var(--pg-grain), var(--pg-diffuse), var(--pg-sheet) !important;
+  [data-slot="command-dialog-popup"],
+  [data-slot="dialog-popup"].dialog-glass:not([data-app-modal],.bg-transparent),
+  [data-slot="alert-dialog-popup"] {
+    background: var(--pg-diffuse), var(--pg-sheet) !important;
     border-color: transparent !important;
     border-radius: 21px !important;
     box-shadow: var(--pg-edge), var(--pg-sheet-shadow) !important;
     backdrop-filter: var(--pg-glass-filter);
   }
-  :is([data-slot="dialog-backdrop"]:not([class~="z-[60]"]),[data-slot="command-dialog-backdrop"],[data-slot="alert-dialog-backdrop"]) {
+  [data-slot="dialog-backdrop"]:not([class~="z-[60]"]),
+  [data-slot="command-dialog-backdrop"],
+  [data-slot="alert-dialog-backdrop"] {
     background-color: var(--pg-scrim);
     backdrop-filter: var(--pg-scrim-filter, blur(2px));
   }
-  :is([data-slot="alert-dialog-footer"],[data-slot="dialog-footer"],[data-slot="command-footer"]) {
+  [data-slot="alert-dialog-footer"],
+  [data-slot="dialog-footer"],
+  [data-slot="command-footer"] {
     background-color: transparent;
     border-color: var(--pg-rule);
   }
-  :is([data-slot="alert-dialog-title"],[data-slot="dialog-title"]) { font-weight: 600; }
+  [data-slot="alert-dialog-title"],
+  [data-slot="dialog-title"] { font-weight: 600; }
   [data-slot="tooltip-popup"] {
     background: var(--pg-sheet) !important;
     color: var(--pg-ink) !important;
@@ -499,7 +527,14 @@
     border-color: transparent;
     box-shadow: var(--pg-edge), var(--pg-low-shadow);
   }
-  :is([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="menu-checkbox-item"],[data-slot="menu-radio-item"],[data-slot="select-item"],[data-slot="command-item"],[data-slot="autocomplete-item"],[data-slot="combobox-item"]) {
+  [data-slot="menu-item"],
+  [data-slot="menu-sub-trigger"],
+  [data-slot="menu-checkbox-item"],
+  [data-slot="menu-radio-item"],
+  [data-slot="select-item"],
+  [data-slot="command-item"],
+  [data-slot="autocomplete-item"],
+  [data-slot="combobox-item"] {
     border-radius: .4rem;
   }
   /* Keep touch targets and complex pickers at their original height. */
@@ -512,8 +547,8 @@
     }
     [data-slot="menu-shortcut"] { letter-spacing: .015em; }
   }
-  :is([data-slot="menu-separator"],[data-slot="select-separator"]) { background: var(--pg-rule-fine); }
-  :is([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="menu-checkbox-item"],[data-slot="menu-radio-item"],[data-slot="select-item"],[data-slot="autocomplete-item"],[data-slot="combobox-item"]):not([data-disabled]):is([data-highlighted],[data-popup-open]),
+  [data-slot="menu-separator"], [data-slot="select-separator"] { background: var(--pg-rule-fine); }
+  [data-slot]:where([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="menu-checkbox-item"],[data-slot="menu-radio-item"],[data-slot="select-item"],[data-slot="autocomplete-item"],[data-slot="combobox-item"]):not([data-disabled]):is([data-highlighted],[data-popup-open]),
   [data-slot="command-item"][data-active="true"]:not([data-disabled],[data-composer-item-id]) {
     --contrast-accent: var(--pg-choice);
     --contrast-accent-foreground: white;
@@ -525,7 +560,7 @@
     background: var(--pg-choice) !important;
     box-shadow: none;
   }
-  :is([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="select-item"],[data-slot="command-item"]):not([data-disabled]):is([data-highlighted],[data-active="true"],[data-popup-open]) > :is(svg,[data-slot="menu-shortcut"],[data-slot="menu-item-detail"]) {
+  [data-slot]:where([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="select-item"],[data-slot="command-item"]):not([data-disabled]):is([data-highlighted],[data-active="true"],[data-popup-open]) > :is(svg,[data-slot="menu-shortcut"],[data-slot="menu-item-detail"]) {
     color: inherit !important;
   }
   [data-slot="command-item"][data-active="true"]:not([data-composer-item-id]) [data-slot="kbd"] {
@@ -570,8 +605,8 @@
       border: none !important;
       border-radius: 0;
       mask: none !important;
-      background: var(--pg-grain), var(--pg-pick-base) !important;
-      backdrop-filter: var(--pg-input-filter) !important;
+      background: var(--pg-pick-base) !important;
+      backdrop-filter: var(--pg-picker-filter) !important;
       box-shadow: none !important;
       pointer-events: none;
     }
@@ -705,14 +740,12 @@
 
 
   /* One glass backing per menu. T3 puts select and combobox surfaces on different wrappers. */
-  :is(
-    [data-context-menu="true"][role="menu"],
-    [data-slot="menu-popup"],
-    [data-slot="menu-sub-content"],
-    [data-slot="select-popup"] > div:has(> [data-slot="select-list"]),
-    [data-slot="combobox-positioner"] > span:has(> [data-slot="combobox-popup"]),
-    [data-slot="autocomplete-positioner"] > span:has(> [data-slot="autocomplete-popup"])
-  ) {
+  [data-context-menu="true"][role="menu"],
+  [data-slot="menu-popup"],
+  [data-slot="menu-sub-content"],
+  [data-slot="select-popup"] > div:has(> [data-slot="select-list"]),
+  [data-slot="combobox-positioner"] > span:has(> [data-slot="combobox-popup"]),
+  [data-slot="autocomplete-positioner"] > span:has(> [data-slot="autocomplete-popup"]) {
     --pg-menu-radius: .8125rem;
     isolation: isolate;
     overflow: clip !important;
@@ -724,19 +757,12 @@
     &::before {
       content: "";
       position: absolute;
-      inset: -48px;
+      inset: 0;
       z-index: -1;
       pointer-events: none;
       background: var(--pg-popup);
-      box-shadow: none;
       backdrop-filter: var(--pg-glass-filter);
-    }
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
       border-radius: inherit;
-      pointer-events: none;
       box-shadow: inset 0 0 0 .6px var(--pg-rim-haze), inset 0 .8px .6px var(--pg-rim), var(--pg-meniscus);
     }
   }
@@ -766,7 +792,7 @@
     :root, :root.dark { --pg-finder-line: var(--pg-cut); --pg-finder-rule: var(--pg-rule); --pg-menu-ink: var(--pg-ink); }
   }
   /* macOS contextual menus. T3 updates focus on hover and renders each submenu in its own layer. */
-  :is([data-context-menu="true"][role="menu"],[data-slot="menu-popup"],[data-slot="menu-sub-content"]) {
+  [data-context-menu="true"][role="menu"], [data-slot="menu-popup"], [data-slot="menu-sub-content"] {
     --contrast-foreground: var(--pg-menu-ink);
     --pg-popup: var(--pg-finder-face);
     --pg-glass-filter: var(--pg-finder-filter);
@@ -839,51 +865,55 @@
     --pg-down: rgb(255 255 255 / .195);
     --pg-button-shadow: inset 0 .65px 0 rgb(255 255 255 / .12), 0 0 0 .5px rgb(0 0 0 / .5), 0 1px 2px rgb(0 0 0 / .16);
   }
-  :is(
+  /* Match the toolbar ancestry once per button. The state selectors below
+     must stay local to the matching scope root, including on nested menus. */
+  @scope (button:is(
     [data-sidebar="menu-button"][data-size="icon"],
     [data-panel-layout-controls] button,
-    button[data-sidebar-action-for],
+    [data-sidebar-action-for],
     :is([data-slot="button"],[data-slot="menu-trigger"],[data-slot="popover-trigger"],[data-slot="tooltip-trigger"],[data-slot="dialog-trigger"]).border-transparent[class*="bg-accent"],
     [data-slot="sidebar-footer"] button.border-transparent,
     [data-toolbar-control].border-transparent,
     [data-slot="toggle"].border-transparent:not([data-slot="toggle-group"] *)
-  ):not([data-sidebar-row],[data-sidebar="trigger"],[data-context-menu] *,[data-composer-item-id],[data-scroll-to-end],.bg-message-action,.bg-primary,.bg-destructive,.bg-secondary,[class*=":text-destructive"],[class*=":bg-destructive"],[class*=":bg-warning"]) {
-    --pg-hit-radius: .5rem;
-    --control-radius: var(--pg-hit-radius);
-    --control-icon-color: currentColor;
-    border-radius: var(--pg-hit-radius) !important;
-    background-color: transparent !important;
-    border-color: transparent !important;
-    &:is(.size-4,.size-5,.h-5) { --pg-hit-radius: .32rem; }
-    &:is(.size-6,.h-6) { --pg-hit-radius: .414rem; }
-    &::before { border-radius: inherit; }
-    &:not(:focus-visible) { box-shadow: none !important; }
-    &:where([data-size="icon"],[aria-label]:has(> svg:only-child),[data-panel-layout-controls] button):where(:not([class*="text-success"],[class*="text-destructive"],[class*="text-warning"])) {
-      color: var(--pg-status);
-    }
-    &:not(:disabled,[aria-disabled="true"],[data-disabled]) {
-      &:hover { background-color: var(--pg-hover) !important; color: var(--pg-ink); }
-      &:is([aria-pressed="true"],[data-pressed]:not([data-pressed="false"]),[data-active="true"],[data-popup-open],[aria-expanded="true"]) {
-        background-color: var(--pg-on) !important;
-        color: var(--pg-ink);
-        &:hover { background-color: var(--pg-on-hover) !important; }
+  ):not([data-sidebar-row],[data-sidebar="trigger"],[data-context-menu] *,[data-composer-item-id],[data-scroll-to-end],.bg-message-action,.bg-primary,.bg-destructive,.bg-secondary,[class*=":text-destructive"],[class*=":bg-destructive"],[class*=":bg-warning"])) {
+    button:scope {
+      --pg-hit-radius: .5rem;
+      --control-radius: var(--pg-hit-radius);
+      --control-icon-color: currentColor;
+      border-radius: var(--pg-hit-radius) !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+      &.size-4, &.size-5, &.h-5 { --pg-hit-radius: .32rem; }
+      &.size-6, &.h-6 { --pg-hit-radius: .414rem; }
+      &::before { border-radius: inherit; }
+      &:not(:focus-visible) { box-shadow: none !important; }
+      &:where([data-size="icon"],[aria-label]:has(> svg:only-child)):where(:not([class*="text-success"],[class*="text-destructive"],[class*="text-warning"])) {
+        color: var(--pg-status);
       }
-      &:active {
-        background-color: var(--pg-down) !important;
-        color: var(--pg-ink);
-        scale: 1 !important;
-        transition-duration: 0ms !important;
+      &:not(:disabled,[aria-disabled="true"],[data-disabled]) {
+        &:hover { background-color: var(--pg-hover) !important; color: var(--pg-ink); }
+        &:is([aria-pressed="true"],[data-pressed]:not([data-pressed="false"]),[data-active="true"],[data-popup-open],[aria-expanded="true"]) {
+          background-color: var(--pg-on) !important;
+          color: var(--pg-ink);
+          &:hover { background-color: var(--pg-on-hover) !important; }
+        }
+        &:active {
+          background-color: var(--pg-down) !important;
+          color: var(--pg-ink);
+          scale: 1 !important;
+          transition-duration: 0ms !important;
+        }
       }
+      &:focus-visible {
+        outline: 2px solid var(--pg-focus) !important;
+        outline-offset: -1px;
+        box-shadow: none !important;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        transition: color 90ms ease-out, background-color 100ms ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) { transition: none; }
     }
-    &:focus-visible {
-      outline: 2px solid var(--pg-focus) !important;
-      outline-offset: -1px;
-      box-shadow: none !important;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      transition: color 90ms ease-out, background-color 100ms ease-out;
-    }
-    @media (prefers-reduced-motion: reduce) { transition: none; }
   }
   @media (prefers-contrast: more) {
     :root, :root.dark {
@@ -904,6 +934,8 @@
       --control-radius: .5rem;
       --control-icon-color: currentColor;
       flex: 0 0 auto;
+      color: var(--pg-status) !important;
+      &:enabled:hover { color: var(--pg-ink) !important; }
       min-width: var(--workspace-titlebar-control-size, 1.75rem) !important;
       height: var(--workspace-titlebar-control-size, 1.75rem) !important;
       padding-inline: .1875rem;
@@ -1042,6 +1074,15 @@
     --pg-keycap: rgb(255 255 255 / .075);
     --pg-terminal-tools: #2b2b2b;
   }
+  /* A maximized file leaves a zero-width, inert chat in the flex row. Keep
+     a valid measuring box for incoming messages. Skip the hidden descendants
+     until T3 restores the split. Never skip individual timeline rows. */
+  [data-chat-column][data-chat-column-maximized-away="true"][inert] {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    content-visibility: hidden;
+  }
   [data-preview-panel-mode="inline"][data-workspace-area="panel"] {
     background: var(--app-theme-canvas) !important;
     border-color: var(--pg-rule);
@@ -1052,14 +1093,14 @@
       --control-radius: .5rem;
       border-radius: var(--control-radius);
     }
-    & [data-right-panel-tab-list] :is([data-active-tab],[data-selected-tab],[class~="group/tab"]) {
+    & [data-right-panel-tab-list] [data-active-tab] {
       border-radius: .48rem;
       &:hover { background-color: var(--pg-hover); }
-      &:is([data-active-tab="true"],.bg-accent) {
+      &[data-active-tab="true"] {
         color: var(--pg-ink);
         background-color: var(--pg-on) !important;
       }
-      &:is([data-selected-tab="true"],[class~="bg-primary/15"]) {
+      &[data-selected-tab="true"] {
         background-color: var(--pg-on-hover) !important;
         box-shadow: inset 0 0 0 .75px var(--pg-cut);
       }
@@ -1382,7 +1423,6 @@
       corner-shape: superellipse(1.22);
       background: var(--pg-viewer-surface);
       box-shadow: inset 0 0 0 .65px var(--pg-rim-haze), 0 0 0 .5px var(--pg-rule), var(--pg-low-shadow);
-      backdrop-filter: var(--pg-glass-filter);
       padding: 0 var(--pg-gutter) var(--pg-gutter);
       & > .contain-inline-size {
         min-width: min(16rem, var(--media-width)) !important;
@@ -1479,7 +1519,7 @@
       }
       & [role="region"]:focus-visible { outline: 1.5px solid var(--pg-focus); outline-offset: 2px; }
     }
-    & > button.absolute, & .contain-inline-size button {
+    button:is(& > .absolute, & .contain-inline-size button) {
       --control-icon-color: currentColor;
       pointer-events: auto;
       width: 2rem !important;
@@ -1531,12 +1571,11 @@
   }
   @media (prefers-reduced-transparency: reduce) {
     :root, :root.dark {
-      --pg-grain: none;
       --pg-alpha: 100%;
       --pg-rail: var(--app-theme-sidebar);
       --pg-glass-filter: none;
       --pg-thin-filter: none;
-      --pg-input-filter: none;
+      --pg-picker-filter: none;
       --pg-scrim-filter: none;
     }
   }
