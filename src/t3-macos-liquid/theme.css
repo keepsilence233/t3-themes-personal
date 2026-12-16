@@ -9,8 +9,8 @@
     --pg-focus: #007aff;
     --pg-rule: rgb(0 0 0 / 11%);
     --pg-rail-glint: rgb(255 255 255 / 31%);
-    --pg-rail-filter: blur(28px) saturate(20%);
-    --pg-rail-base: #e8e8e8;
+    /* The navigation sits on the canvas. Tint once instead of sampling the window behind it. */
+    --pg-rail-base: #eaeaea;
     --pg-rail-light: rgb(255 255 255 / 33%);
     --pg-side-label: #606060;
     --pg-status: #505050;
@@ -20,16 +20,16 @@
     --pg-focus: #0a84ff;
     --pg-rule: rgb(255 255 255 / 12%);
     --pg-rail-glint: rgb(0 0 0 / 32%);
-    --pg-rail-base: #252525;
+    --pg-rail-base: #282828;
     --pg-rail-light: rgb(255 255 255 / 3.5%);
     --pg-side-label: #b7b7b7;
     --pg-status: #bebebe;
   }
   :root, :root.dark {
-    --pg-rail: var(--pg-grain), linear-gradient(to bottom, var(--pg-rail-light), transparent 19%, transparent 82%, color-mix(in srgb, var(--pg-rail-light) 40%, transparent)), color-mix(in srgb, var(--pg-rail-base) 88%, transparent);
+    --pg-rail: var(--pg-grain), linear-gradient(to bottom, var(--pg-rail-light), transparent 19%, transparent 82%, color-mix(in srgb, var(--pg-rail-light) 40%, transparent)), var(--pg-rail-base);
   }
 
-  /* T3 · Pogon. Neutral regular glass for navigation, thicker material while reading or typing. */
+  /* T3 macOS Liquid. Use a quieter surface for reading and typing. */
   :root {
     --font-sans: -apple-system, BlinkMacSystemFont, system-ui, "PingFang SC", sans-serif;
     --pg-ink: #161616;
@@ -44,16 +44,15 @@
     --pg-reflection: rgb(255 255 255 / .92);
     --pg-menu-base: #f5f5f5;
     --pg-input-base: #f1f1f1;
-    --pg-info-base: #f0f0f0;
+    --pg-info: #f3f3f3;
     --pg-lens-base: #eaeaea;
     --pg-sheet-base: #f6f6f6;
     --pg-rule-fine: rgb(0 0 0 / .108);
     --pg-lens-line: rgb(0 0 0 / .155);
     --pg-hover: rgb(0 0 0 / .06);
     --pg-pressed: rgb(0 0 0 / .105);
-    --pg-ctrl: #141414;
     --pg-glass-filter: blur(22px) saturate(165%);
-    --pg-input-filter: blur(26px) saturate(155%);
+    --pg-input-filter: blur(14px) saturate(132%);
     --pg-thin-filter: blur(16px) saturate(140%);
     --pg-menu-shadow: 0 16px 38px -6px rgb(0 0 0 / .205), 0 3px 9px -2px rgb(0 0 0 / .105);
     --pg-input-shadow: 0 6px 22px -5px rgb(0 0 0 / .135), 0 1.5px 4px -1px rgb(0 0 0 / .045);
@@ -80,16 +79,15 @@
     --pg-menu-base: #292929;
     --pg-input-base: #2c2c2c;
     --pg-input-alpha: calc(30% + var(--pg-alpha) * .70);
-    --pg-info-base: #363636;
+    --pg-info: #303030;
     --pg-lens-base: #404040;
     --pg-sheet-base: #303030;
     --pg-rule-fine: rgb(255 255 255 / .145);
     --pg-lens-line: rgb(0 0 0 / .87);
     --pg-hover: rgb(255 255 255 / .095);
     --pg-pressed: rgb(255 255 255 / .15);
-    --pg-ctrl: #eee;
     --pg-glass-filter: blur(24px) saturate(142%) brightness(.9);
-    --pg-input-filter: blur(27px) saturate(138%) brightness(.62);
+    --pg-input-filter: blur(14px) saturate(120%) brightness(.62);
     --pg-thin-filter: blur(16px) saturate(140%) brightness(.93);
     --pg-menu-shadow: 0 16px 42px -5px rgb(0 0 0 / .44), 0 4px 14px -1px rgb(0 0 0 / .22);
     --pg-input-shadow: 0 6px 20px -4px rgb(0 0 0 / .22), 0 1px 4px -1px rgb(0 0 0 / .11);
@@ -106,7 +104,6 @@
     --pg-alpha: clamp(57%, var(--glass-opacity, 70%), 100%);
     --pg-face: color-mix(in srgb, var(--pg-menu-base) max(68%, var(--pg-alpha)), transparent);
     --pg-input: color-mix(in srgb, var(--pg-input-base) var(--pg-input-alpha, var(--pg-alpha)), transparent);
-    --pg-info: color-mix(in srgb, var(--pg-info-base) var(--pg-alpha), transparent);
     --pg-lens: color-mix(in srgb, var(--pg-lens-base) var(--pg-alpha), transparent);
     --pg-sheet: color-mix(in srgb, var(--pg-sheet-base) calc(49% + var(--pg-alpha) * .51), transparent);
     --pg-light: linear-gradient(180deg, var(--pg-reflection), var(--pg-falloff) 16%, transparent 43% 59%, var(--pg-falloff) 86%, var(--pg-reflection));
@@ -135,11 +132,10 @@
     pointer-events: none;
     background: var(--pg-rail);
     box-shadow: inset -1px 0 0 var(--pg-rule), inset -2px 0 0 var(--pg-rail-glint);
-    backdrop-filter: var(--pg-rail-filter);
   }
   /* Round only the painted edge. The full-height rail still receives pointer events. */
   [data-side="left"] > [data-slot="sidebar-container"][data-app-sidebar] {
-    --pg-inner-corner: var(--pg-panel-corner);
+    --pg-inner-corner: 1.125rem;
     --pg-reveal: linear-gradient(var(--app-theme-canvas),var(--app-theme-canvas));
     background: var(--pg-reveal) top right / var(--pg-inner-corner) var(--pg-inner-corner) no-repeat border-box,
                 var(--pg-reveal) bottom right / var(--pg-inner-corner) var(--pg-inner-corner) no-repeat border-box !important;
@@ -203,11 +199,11 @@
   }
 
   /* Activity keeps its own place. The time stays neutral and does not pulse. */
-  :root { --pg-running: #0054ac; --pg-running-low: #243f68; }
-  :root.dark { --pg-running: #76baff; --pg-running-low: #80a4d3; }
+  :root { --pg-running: #0054ac; }
+  :root.dark { --pg-running: #76baff; }
   @keyframes pg-running-ink {
-    0%,100% { color: var(--pg-running-low); }
-    50% { color: var(--pg-running); }
+    0%,100% { filter: saturate(.57); }
+    50% { filter: saturate(1); }
   }
   @keyframes pg-running-ring {
     0%,100% { opacity: .58; }
@@ -223,10 +219,16 @@
       color: var(--pg-status);
     }
     @media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) {
+      /* Saturation animates the blue label on the compositor. The grey timer stays unchanged. */
       animation: pg-running-ink 2.65s ease-in-out infinite;
       & > svg { animation: pg-running-ring 2.65s ease-in-out infinite; }
     }
   }
+  [data-slot="sidebar"][data-state="collapsed"] [data-app-sidebar][data-slot="sidebar-container"] :is(
+    .text-info-foreground:has(> svg.lucide-circle-dashed),
+    .text-info-foreground > svg.lucide-circle-dashed,
+    [data-testid="sidebar-working-shelf-toggle"] > span.truncate
+  ) { animation: none !important; }
   [data-app-sidebar] [data-thread-item] [data-testid="sidebar-row-card"] {
     & [class~="group/sidebar-status-slot"]:has(> span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):not(:has([data-jump-hint])) {
       & > span.tabular-nums {
@@ -295,7 +297,7 @@
     border-color: transparent !important;
     border-radius: 1.125rem;
     box-shadow: var(--pg-edge), var(--pg-low-shadow) !important;
-    backdrop-filter: var(--pg-glass-filter) !important;
+    backdrop-filter: none !important;
     --contrast-border: var(--pg-rule);
   }
   [data-thread-details-card] :is([data-slot="button"],[data-slot="menu-trigger"]) {
@@ -315,10 +317,6 @@
     border-radius: .34em;
     background-color: var(--app-theme-muted) !important;
     color: var(--app-theme-code-foreground) !important;
-  }
-  [data-thread-terminal-drawer] {
-    border-color: var(--pg-rule);
-    background-color: var(--app-theme-terminal-background);
   }
 
   /* Sidebar toggle. Keep the original button, accessible name and 28 pt target. */
@@ -368,37 +366,26 @@
     @media (prefers-reduced-motion: reduce) { transition: none; }
   }
 
-  /* Keep the sheet, the document edge and the titlebar reserve on the same curve.
-     Direct manipulation and reduced motion stay immediate. */
+  /* Leave one width change to T3. Slide only the navigation layer so the
+     conversation, editor and file preview don't reflow on every frame. */
   @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
-    [data-slot="sidebar-wrapper"][data-sidebar-state]:has([data-app-sidebar][data-slot="sidebar-container"]):not([data-sidebar-drag-state]) {
-      --pg-slide-time: 230ms;
-      --pg-slide-ease: cubic-bezier(.25,.14,.24,1);
-      &[data-sidebar-state="collapsed"] { --pg-slide-time: 205ms; }
-      &[data-panel-animations="true"] { --pg-slide-time: var(--panel-animation-duration, 230ms); }
-      & [data-slot="sidebar"][data-side="left"][data-collapsible-mode="offcanvas"]:has(> [data-app-sidebar]) {
-        & > [data-slot="sidebar-gap"] {
-          transition: width var(--pg-slide-time) var(--pg-slide-ease);
-        }
-        & > [data-app-sidebar] {
-          transition: left var(--pg-slide-time) var(--pg-slide-ease), width var(--pg-slide-time) var(--pg-slide-ease);
-        }
-        & [data-slot="sidebar-rail"] { transition: none; }
-        & .drag-region:has(a [aria-label="T3"]) {
-          overflow: clip;
-          & > div:has(a [aria-label="T3"]) {
-            translate: 0 0;
-            transition: translate var(--pg-slide-time) var(--pg-slide-ease), opacity calc(var(--pg-slide-time) * .4) ease-out calc(var(--pg-slide-time) * .52);
-          }
-        }
-        &[data-state="collapsed"] .drag-region:has(a [aria-label="T3"]) > div:has(a [aria-label="T3"]) {
-          translate: var(--sidebar-width) 0;
-          opacity: 0;
-          transition: translate var(--pg-slide-time) var(--pg-slide-ease), opacity calc(var(--pg-slide-time) * .24) ease-out;
-        }
+    [data-slot="sidebar-wrapper"][data-panel-animations="false"]:not([data-sidebar-drag-state])
+    [data-slot="sidebar"][data-side="left"][data-collapsible-mode="offcanvas"] > [data-app-sidebar] {
+      --pg-slide: 180ms cubic-bezier(.22,.55,.27,1);
+      left: 0 !important;
+      transition: translate var(--pg-slide);
+      & .drag-region { overflow: clip; }
+      & .drag-region > div:has(a [aria-label="T3"]) {
+        transition: translate var(--pg-slide), opacity 70ms ease-out 85ms;
       }
-      & :is([data-chat-header],[class*="data-sidebar-drag-state=collapsed"]) {
-        transition: padding-left var(--pg-slide-time) var(--pg-slide-ease);
+    }
+    [data-slot="sidebar-wrapper"][data-panel-animations="false"]:not([data-sidebar-drag-state])
+    [data-slot="sidebar"][data-side="left"][data-collapsible-mode="offcanvas"][data-state="collapsed"] > [data-app-sidebar] {
+      translate: -100% 0;
+      & .drag-region > div:has(a [aria-label="T3"]) {
+        translate: var(--sidebar-width) 0;
+        opacity: 0;
+        transition: translate var(--pg-slide), opacity 40ms ease-out;
       }
     }
   }
@@ -425,12 +412,11 @@
   }
   [data-slot="composer-shell"]::before,
   [data-slot="composer-shell"][data-context-row] [data-slot="composer-host"]::before {
-    --pg-sides: min(2.25rem, 3vw);
-    inset: -40px calc(-1 * var(--pg-sides)) -14px !important;
-    clip-path: inset(40px var(--pg-sides) 14px round var(--pg-radius));
-    border: solid transparent;
-    border-width: 40px var(--pg-sides) 14px;
-    border-radius: 0;
+    /* The editor overlaps moving text. Keep the live filter within its own bounds. */
+    inset: 0 !important;
+    clip-path: none;
+    border: 0;
+    border-radius: var(--pg-radius);
     background: var(--pg-grain), var(--pg-diffuse), var(--pg-input) !important;
     backdrop-filter: var(--pg-input-filter) !important;
   }
@@ -580,12 +566,12 @@
       content: "";
       position: absolute;
       z-index: -1;
-      inset: -44px !important;
+      inset: 0 !important;
       border: none !important;
       border-radius: 0;
       mask: none !important;
       background: var(--pg-grain), var(--pg-pick-base) !important;
-      backdrop-filter: var(--pg-glass-filter) !important;
+      backdrop-filter: var(--pg-input-filter) !important;
       box-shadow: none !important;
       pointer-events: none;
     }
@@ -846,14 +832,12 @@
     --pg-on-hover: rgb(0 0 0 / .111);
     --pg-down: rgb(0 0 0 / .145);
     --pg-button-shadow: inset 0 .5px 0 rgb(255 255 255 / .84), 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 2px rgb(0 0 0 / .073);
-    --pg-button-face: rgb(255 255 255 / .81);
   }
   :root.dark {
     --pg-on: rgb(255 255 255 / .116);
     --pg-on-hover: rgb(255 255 255 / .15);
     --pg-down: rgb(255 255 255 / .195);
     --pg-button-shadow: inset 0 .65px 0 rgb(255 255 255 / .12), 0 0 0 .5px rgb(0 0 0 / .5), 0 1px 2px rgb(0 0 0 / .16);
-    --pg-button-face: rgb(255 255 255 / .105);
   }
   :is(
     [data-sidebar="menu-button"][data-size="icon"],
@@ -1049,47 +1033,18 @@
     d: path("M12 3.85H6.3A3 3 0 0 0 3.3 6.85V17.7A3 3 0 0 0 6.3 20.7H17.15A3 3 0 0 0 20.15 17.7V12");
   }
 
-  /* The side panels share one material. Keep resizing outside the painted corners. */
+  /* The work area is one canvas. Only the left navigation has a tinted background. */
   :root {
-    --pg-panel-corner: 1.125rem;
-    --pg-keycap: rgb(255 255 255 / .54);
-    --pg-terminal-tools: rgb(247 247 247 / .84);
-    --pg-terminal-ink: #eaeaea;
+    --pg-keycap: rgb(0 0 0 / .04);
+    --pg-terminal-tools: #f7f7f7;
   }
   :root.dark {
     --pg-keycap: rgb(255 255 255 / .075);
-    --pg-terminal-tools: rgb(52 52 52 / .86);
-    --pg-terminal-ink: #282828;
+    --pg-terminal-tools: #2b2b2b;
   }
   [data-preview-panel-mode="inline"][data-workspace-area="panel"] {
-    isolation: isolate;
     background: var(--app-theme-canvas) !important;
-    border-color: transparent !important;
-    &::before {
-      content: "";
-      pointer-events: none;
-      position: absolute;
-      z-index: -1;
-      inset: 0 0 0 -1px;
-      background: var(--pg-rail);
-      border-radius: var(--pg-panel-corner) 0 0 var(--pg-panel-corner);
-      corner-shape: superellipse(1.3);
-      box-shadow: inset 1px 0 0 var(--pg-rule), inset 2px 0 0 var(--pg-rail-glint);
-    }
-    &[data-preview-panel-maximized="true"]::before {
-      inset: 0;
-      border-radius: 0;
-      box-shadow: none;
-    }
-    &:not([data-preview-panel-maximized="true"]) > .cursor-col-resize > span {
-      inset-block: var(--pg-panel-corner);
-      border-radius: 1px;
-    }
-    &:not([data-preview-panel-maximized="true"]) [data-right-panel-surface-content] {
-      border-bottom-left-radius: var(--pg-panel-corner);
-      corner-shape: superellipse(1.3);
-      overflow: clip;
-    }
+    border-color: var(--pg-rule);
   }
   [data-right-panel-tabbar] {
     background: transparent !important;
@@ -1138,28 +1093,12 @@
     background-color: transparent;
     border-color: var(--pg-rule);
   }
-  /* Terminal glyphs and the cursor are painted by a canvas. Use exactly the same opaque base for canvas and frame. */
+  /* Keep terminal canvas, inset and tabs on the same opaque colour. */
   [data-thread-terminal-drawer] {
-    --terminal-background: var(--pg-terminal-ink);
+    --terminal-background: var(--app-theme-terminal-background);
     background-color: var(--terminal-background) !important;
-    border-color: transparent !important;
-    &[data-terminal-owner="drawer"] {
-      border-top-left-radius: var(--pg-panel-corner);
-      border-top-right-radius: var(--pg-panel-corner);
-      corner-shape: superellipse(1.3);
-      padding: .3125rem .375rem .125rem;
-      background-clip: border-box;
-      &::after {
-        content: "";
-        pointer-events: none;
-        position: absolute;
-        inset: -1px 0 0;
-        border-radius: inherit;
-        corner-shape: inherit;
-        box-shadow: inset 0 1px 0 var(--pg-rule), inset 0 2px 0 var(--pg-rail-glint);
-      }
-      & > .cursor-row-resize { border-radius: inherit; }
-    }
+    border-color: var(--pg-rule);
+    &[data-terminal-owner="drawer"] { padding: .3125rem .375rem .125rem; }
     &[data-terminal-owner="right-panel"] { padding: .25rem .375rem; }
     & > .pointer-events-none.absolute:has(> .pointer-events-auto.inline-flex) {
       top: .5rem;
@@ -1170,7 +1109,6 @@
         background: var(--pg-terminal-tools);
         border: 0;
         box-shadow: var(--pg-button-shadow);
-        backdrop-filter: var(--pg-thin-filter);
         border-radius: .58rem;
         & > .w-px { width: 0; }
         & button {
@@ -1200,9 +1138,6 @@
       &:not([aria-disabled="true"],:disabled):hover:has(.lucide-trash,.lucide-trash-2) { color: var(--app-theme-error-foreground); background: var(--app-theme-error-surface); }
       &:focus-visible { outline: 2px solid var(--pg-focus); outline-offset: -1px; }
     }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    :root, :root.dark { --pg-terminal-tools: var(--pg-card); }
   }
 
   /* Standard confirmations. The header scrolls independently on short screens, leaving both actions reachable. */
@@ -1410,7 +1345,7 @@
   :root {
     --pg-viewer-dim: rgb(250 250 250 / .77);
     --pg-viewer-surface: rgb(250 250 250 / .90);
-    --pg-viewer-filter: blur(22px) saturate(.68);
+    --pg-viewer-filter: blur(12px) saturate(.68);
   }
   :root.dark {
     --pg-viewer-dim: rgb(29 29 29 / .76);
@@ -1420,7 +1355,7 @@
     background: var(--pg-viewer-dim) !important;
     backdrop-filter: var(--pg-viewer-filter) !important;
   }
-  [data-slot="dialog-viewport"][style*="--media-dialog-titlebar-height"] [data-slot="dialog-popup"] {
+  [data-slot="dialog-viewport"] [data-slot="dialog-popup"][class*="--media-width:"] {
     background: transparent !important;
     border-color: transparent !important;
     box-shadow: none !important;
@@ -1433,7 +1368,7 @@
       --pg-viewer-surface: var(--pg-sheet-base);
     }
   }
-  [data-slot="dialog-viewport"][style*="--media-dialog-titlebar-height"]:has([class*="--media-width:"]) {
+  [data-slot="dialog-viewport"]:has([data-slot="dialog-popup"][class*="--media-width:"]) {
     padding-inline: min(4vw, 1rem);
     justify-items: center;
   }
@@ -1599,7 +1534,6 @@
       --pg-grain: none;
       --pg-alpha: 100%;
       --pg-rail: var(--app-theme-sidebar);
-      --pg-rail-filter: none;
       --pg-glass-filter: none;
       --pg-thin-filter: none;
       --pg-input-filter: none;
