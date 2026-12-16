@@ -229,7 +229,7 @@
     [data-testid="sidebar-working-shelf-toggle"] > span.truncate
   ) { animation: none !important; }
   [data-app-sidebar] [data-thread-item] [data-testid="sidebar-row-card"] {
-    & [class~="group/sidebar-status-slot"]:has(> span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):not(:has([data-jump-hint])) {
+    & .group\/sidebar-status-slot:has(> span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):not(:has([data-jump-hint])) {
       & > span.tabular-nums {
         position: static !important;
         opacity: 1 !important;
@@ -257,7 +257,7 @@
         }
       }
     }
-    & > div.relative > .h-5:has(+ .mt-1.h-5) > [class~="group/sidebar-status-slot"]:has(> span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):not(:has([data-jump-hint])):has(> .tabular-nums + span > button:only-child) {
+    & > div.relative > .h-5:has(+ .mt-1.h-5) > .group\/sidebar-status-slot:has(> span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):not(:has([data-jump-hint])):has(> .tabular-nums + span > button:only-child) {
       position: static;
       & > span.tabular-nums + span {
         position: absolute !important;
@@ -266,29 +266,8 @@
         margin: 0;
       }
     }
-    &:is(:hover,:has([class~="group/sidebar-status-slot"] :focus-visible)) > div.relative > .h-5:has([class~="group/sidebar-status-slot"] > span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):has(.tabular-nums + span > button:only-child):not(:has([data-jump-hint])) + .mt-1.h-5 {
+    &:is(:hover,:has(.group\/sidebar-status-slot :focus-visible)) > div.relative > .h-5:has(.group\/sidebar-status-slot > span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):has(.tabular-nums + span > button:only-child):not(:has([data-jump-hint])) + .mt-1.h-5 {
       padding-inline-end: 1.375rem;
-    }
-  }
-
-  /* A visible minimap-wave box makes T3 run :root:has(audio:playing)
-     against recycled messages. Keep the jump button and all its markers.
-     For T3's optional system-audio capture, set --pg-wave-box: block on :root. */
-  @media (prefers-reduced-motion: no-preference) {
-    [data-persistent-gutter="true"] button:not([data-system-audio]) > .minimap-wave[aria-hidden="true"]:empty {
-      display: var(--pg-wave-box, contents);
-    }
-    :root:is([data-audible], [data-music-playing]) [data-persistent-gutter="true"]:not(:hover, :focus-within)
-    button:not([data-system-audio]) > .minimap-wave[aria-hidden="true"]:empty:not([hidden], [data-in-view])::before {
-      content: "";
-      position: absolute;
-      inset: -1px 0 -1px min(.5rem, 33.333%);
-      max-width: .75rem;
-      pointer-events: none;
-      mask: linear-gradient(#000 2px, transparent 2px);
-      mask-size: inherit;
-      background: linear-gradient(90deg, color-mix(in srgb, var(--pg-status) 30%, transparent), transparent);
-      animation: pg-running-ring 2.65s ease-in-out infinite;
     }
   }
 
@@ -560,8 +539,8 @@
     background: var(--pg-choice) !important;
     box-shadow: none;
   }
-  [data-slot]:where([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="select-item"],[data-slot="command-item"]):not([data-disabled]):is([data-highlighted],[data-active="true"],[data-popup-open]) > :is(svg,[data-slot="menu-shortcut"],[data-slot="menu-item-detail"]) {
-    color: inherit !important;
+  [data-slot]:where([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="select-item"],[data-slot="command-item"]):not([data-disabled]):is([data-highlighted],[data-active="true"],[data-popup-open]) {
+    & > svg, & > [data-slot="menu-shortcut"], & > [data-slot="menu-item-detail"] { color: inherit !important; }
   }
   [data-slot="command-item"][data-active="true"]:not([data-composer-item-id]) [data-slot="kbd"] {
     background-color: rgb(255 255 255 / 19%);
@@ -717,9 +696,11 @@
     border-color: transparent;
     border-radius: 9px;
   }
-  :is([data-settings-page-scroll],[data-slot="dialog-popup"],[data-slot="alert-dialog-popup"],[data-slot="popover-popup"]) :is([data-slot="select-trigger"],[data-slot="button"].border-input) {
-    --control-radius: 999px;
-    border-radius: 999px;
+  :is([data-settings-page-scroll],[data-slot="dialog-popup"],[data-slot="alert-dialog-popup"],[data-slot="popover-popup"]) {
+    & [data-slot="select-trigger"], & [data-slot="button"].border-input {
+      --control-radius: 999px;
+      border-radius: 999px;
+    }
   }
   [data-slot="switch"]:not([data-mixed]) {
     border-color: transparent;
@@ -743,9 +724,9 @@
   [data-context-menu="true"][role="menu"],
   [data-slot="menu-popup"],
   [data-slot="menu-sub-content"],
-  [data-slot="select-popup"] > div:has(> [data-slot="select-list"]),
-  [data-slot="combobox-positioner"] > span:has(> [data-slot="combobox-popup"]),
-  [data-slot="autocomplete-positioner"] > span:has(> [data-slot="autocomplete-popup"]) {
+  [data-slot="select-popup"] > div.dropdown-glass,
+  [data-slot="combobox-positioner"] > span.dropdown-glass,
+  [data-slot="autocomplete-positioner"] > span.bg-popover {
     --pg-menu-radius: .8125rem;
     isolation: isolate;
     overflow: clip !important;
@@ -970,11 +951,11 @@
       }
     }
   }
-  [data-app-sidebar] .isolate.flex.items-center:has(input[type="search"][role="combobox"]) {
+  [data-app-sidebar] .flex.items-center.isolate:has(input[type="search"][role="combobox"]) {
     container: pg-search / inline-size;
   }
   /* Keep the optical field at the height of its neighbours, with the original hit area. */
-  [data-app-sidebar] .flex.items-center:has(> [data-slot="input-control"] input[type="search"][role="combobox"], > input[type="search"][role="combobox"]) {
+  [data-app-sidebar] .flex.text-sidebar-muted-foreground:has(> [data-slot="input-control"] input[type="search"][role="combobox"], > input[type="search"][role="combobox"]) {
     --pg-search-hover: color-mix(in srgb, var(--pg-ink) 4%, transparent);
     --pg-search-active: color-mix(in srgb, var(--pg-ink) 6.4%, transparent);
     --pg-field-line: color-mix(in srgb, var(--pg-ink) 9%, transparent);
@@ -1167,7 +1148,7 @@
       border-radius: .625rem;
       border-color: var(--pg-rule);
       background: var(--pg-keycap);
-      & [class~="border-b"] { border-color: var(--pg-rule); }
+      & .border-b { border-color: var(--pg-rule); }
       & [class~="bg-accent/50"] { border-radius: .4rem; background-color: var(--pg-on); }
     }
     & :is(.pointer-events-auto.inline-flex,aside.w-36 .inline-flex) button {
