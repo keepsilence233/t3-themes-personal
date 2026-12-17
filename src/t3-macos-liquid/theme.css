@@ -5,25 +5,26 @@
 
 @media (forced-colors: none) {
   :root {
-    --pg-focus: #007aff;
+    --pg-focus: #0062c6;
     --pg-rule: rgb(0 0 0 / 11%);
     --pg-rail-glint: rgb(255 255 255 / 31%);
     /* The navigation sits on the canvas. Tint once instead of sampling the window behind it. */
     --pg-rail-base: #eaeaea;
     --pg-rail-light: rgb(255 255 255 / 33%);
-    --pg-side-label: #606060;
+    --pg-side-label: var(--app-theme-sidebar-muted-foreground);
     --pg-status: #505050;
+    --pg-model-check: #004f9f;
     /* Do not rasterize the SVG noise tile across the workspace on resize. */
     --surface-grain: none;
   }
   :root.dark {
-    --pg-focus: #0a84ff;
+    --pg-focus: #60afff;
     --pg-rule: rgb(255 255 255 / 12%);
     --pg-rail-glint: rgb(0 0 0 / 32%);
     --pg-rail-base: #282828;
     --pg-rail-light: rgb(255 255 255 / 3.5%);
-    --pg-side-label: #b7b7b7;
-    --pg-status: #bebebe;
+    --pg-status: #b6b6b6;
+    --pg-model-check: #81bfff;
   }
   :root, :root.dark {
     --pg-rail: linear-gradient(to bottom, var(--pg-rail-light), transparent 19%, transparent 82%, color-mix(in srgb, var(--pg-rail-light) 40%, transparent)), var(--pg-rail-base);
@@ -168,6 +169,9 @@
     --info-foreground: var(--pg-status);
     --contrast-secondary-label: var(--pg-side-label);
   }
+  :root.dark [data-app-sidebar] [data-thread-item] {
+    --pg-status: var(--pg-side-label);
+  }
   [data-app-sidebar] [data-thread-item] .text-info-foreground {
     color: var(--pg-status);
   }
@@ -192,83 +196,55 @@
   [data-app-sidebar] [data-sidebar-row]:is([aria-current="page"],.bg-sidebar-row-active) .text-start.text-sm {
     font-weight: 500;
   }
-  [data-app-sidebar] [data-thread-item] [data-sidebar-row][aria-current="page"] {
+  [data-app-sidebar] [data-thread-item] [data-sidebar-row]:is([aria-current="page"],.bg-sidebar-row-active,.bg-sidebar-row-selected) {
     --contrast-sidebar-muted-foreground: var(--pg-status);
     --contrast-secondary-label: var(--pg-status);
+    & .text-start.text-sm:not(.text-muted-foreground) { color: var(--pg-ink); }
+  }
+  /* T3 dims inactive running rows a second time, including their timer. */
+  [data-app-sidebar] [data-thread-item] [data-sidebar-row].opacity-70:not([aria-disabled="true"],[data-disabled]) {
+    opacity: 1;
+    transition: none;
+    color: var(--pg-side-label);
+    & .text-start.text-sm { color: var(--pg-ink); }
+  }
+  :root.dark [data-sidebar-section="working"] [data-testid="sidebar-row-card"].opacity-70:not(:hover,:focus-within,[aria-current],.bg-sidebar-row-selected,[aria-disabled="true"]) {
+    background-color: rgb(255 255 255 / .022);
   }
 
-  /* Activity keeps its own place. The time stays neutral and does not pulse. */
-  :root { --pg-running: #0054ac; }
-  :root.dark { --pg-running: #76baff; }
-  @keyframes pg-running-ink {
-    0%,100% { filter: saturate(.57); }
-    50% { filter: saturate(1); }
+  /* The section heading is neutral. Preserve T3's drag and drop tones. */
+  [data-app-sidebar] [data-testid="sidebar-working-shelf-toggle"].text-sidebar-muted-foreground {
+    color: #363634;
+    :root.dark & { color: #dadadc; }
   }
-  @keyframes pg-running-ring {
-    0%,100% { opacity: .58; }
-    50% { opacity: 1; }
+  /* The running icon, label and timer share one blue. */
+  [data-app-sidebar] { --pg-running: #1447e6; }
+  :root.dark [data-app-sidebar] { --pg-running: #93b2ff; }
+  @media (prefers-contrast: no-preference) {
+    /* Multi-selection has a darker fill than the current thread. */
+    :root:not(.dark) [data-app-sidebar] [data-sidebar-row].bg-sidebar-row-selected {
+      --pg-running: #1142dd;
+    }
   }
-  [data-app-sidebar] [data-thread-item] .text-info-foreground:has(> svg.lucide-circle-dashed),
-  [data-app-sidebar] [data-testid="sidebar-working-shelf-toggle"] > span.truncate {
+  @media (prefers-contrast: more) {
+    [data-app-sidebar] { --pg-running: #092eac; }
+    :root.dark [data-app-sidebar] { --pg-running: #b5c8ff; }
+  }
+  [data-app-sidebar] [data-thread-item] .text-info-foreground:has(> svg.lucide-circle-dashed) {
     color: var(--pg-running);
     & > span[aria-hidden="true"] {
       font-weight: 400;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      color: var(--pg-status);
-    }
-    @media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) {
-      /* Saturation animates the blue label on the compositor. The grey timer stays unchanged. */
-      animation: pg-running-ink 2.65s ease-in-out infinite;
-      & > svg { animation: pg-running-ring 2.65s ease-in-out infinite; }
     }
   }
-  [data-slot="sidebar"][data-state="collapsed"] [data-app-sidebar][data-slot="sidebar-container"] :is(
-    .text-info-foreground:has(> svg.lucide-circle-dashed),
-    .text-info-foreground > svg.lucide-circle-dashed,
-    [data-testid="sidebar-working-shelf-toggle"] > span.truncate
-  ) { animation: none !important; }
-  [data-app-sidebar] [data-thread-item] [data-testid="sidebar-row-card"] {
-    & .group\/sidebar-status-slot:has(> span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):not(:has([data-jump-hint])) {
-      & > span.tabular-nums {
-        position: static !important;
-        opacity: 1 !important;
-        white-space: nowrap;
-      }
-      & > span.tabular-nums + span {
-        order: -1;
-        margin-inline-end: .25rem;
-        & > button:only-child {
-          display: inline-flex;
-          justify-content: center;
-          align-items: center;
-          padding: 0;
-          margin: 0;
-          font-size: 0;
-          gap: 0;
-          width: 1.375rem;
-          min-height: 1.25rem;
-          border-radius: .375rem;
-          color: var(--pg-status);
-          & > svg { width: .9375rem; height: .9375rem; }
-          &:hover { background: var(--pg-hover); color: var(--pg-ink); }
-          &:active { background: var(--pg-down); }
-          &:focus-visible { outline: 2px solid var(--pg-focus); outline-offset: -2px; }
-        }
-      }
-    }
-    & > div.relative > .h-5:has(+ .mt-1.h-5) > .group\/sidebar-status-slot:has(> span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):not(:has([data-jump-hint])):has(> .tabular-nums + span > button:only-child) {
-      position: static;
-      & > span.tabular-nums + span {
-        position: absolute !important;
-        inset: calc(var(--sidebar-content-inset,.5rem) + 1.5rem) calc(var(--sidebar-row-content-inset,.625rem) - .25rem) auto auto;
-        height: 1.25rem;
-        margin: 0;
-      }
-    }
-    &:is(:hover,:has(.group\/sidebar-status-slot :focus-visible)) > div.relative > .h-5:has(.group\/sidebar-status-slot > span.tabular-nums .text-info-foreground > svg.lucide-circle-dashed):has(.tabular-nums + span > button:only-child):not(:has([data-jump-hint])) + .mt-1.h-5 {
-      padding-inline-end: 1.375rem;
-    }
+  /* Keep Working and its timer in place. T3 can put Snooze, Settle or both
+     next to a running status in either row layout. Leave jump hints intact. */
+  [data-app-sidebar] [data-thread-item] [data-sidebar-row] span.tabular-nums:has(> .text-info-foreground > svg.lucide-circle-dashed) {
+    position: static !important;
+    opacity: 1 !important;
+    white-space: nowrap;
+    & + span.inset-y-0:has(> button):not([data-jump-hint]) { display: none; }
   }
 
   /* The toolbar remains part of the titlebar. Only the floating scroll control needs its own material. */
@@ -305,6 +281,16 @@
     box-shadow: none;
     border-color: transparent;
   }
+  /* The thread already shows a scrollbar beside the expanded message.
+     Keep native wheel scrolling and the system's high-contrast option. */
+  [data-user-message-bubble] > div > .overflow-auto {
+    /* Reserve two full-width punctuation marks after a long file link. */
+    & .chat-markdown-file-link { max-inline-size: calc(100% - 2em); }
+    &::-webkit-scrollbar { height: var(--app-scrollbar-width, 6px); }
+    @media (prefers-contrast: no-preference) {
+      &::-webkit-scrollbar { width: 0; }
+    }
+  }
   .chat-markdown-codeblock {
     border-radius: .8125rem;
     border-color: var(--pg-rule) !important;
@@ -316,7 +302,7 @@
   }
 
   /* Sidebar toggle. Keep the original button, accessible name and 28 pt target. */
-  button:is([data-sidebar-control] button, [data-app-sidebar] [data-sidebar="trigger"]) {
+  [data-sidebar-control] button, [data-app-sidebar] button[data-sidebar="trigger"] {
     --pg-toggle-ink: var(--pg-status);
     --control-icon-color: var(--pg-toggle-ink);
     border-radius: .5rem !important;
@@ -355,11 +341,7 @@
       background-color: var(--pg-pressed) !important;
     }
     &:focus-visible { outline: 2px solid var(--pg-focus) !important; outline-offset: 1px; }
-    @media (prefers-reduced-motion: no-preference) {
-      transition: color 90ms ease-out, background-color 100ms ease-out;
-      &:active { transition-duration: 0s; }
-    }
-    @media (prefers-reduced-motion: reduce) { transition: none; }
+    transition: none;
   }
 
   /* Leave one width change to T3. Slide only the navigation layer so the
@@ -429,7 +411,7 @@
     box-shadow: var(--pg-meniscus) !important;
   }
   [data-slot="composer-shell"]:has(.composer-tiptap:focus-visible) [data-slot="composer-host"]::after {
-    border-color: color-mix(in srgb, var(--pg-focus) 46%, transparent) !important;
+    border-color: var(--pg-focus) !important;
   }
   [data-chat-composer-footer] button, [data-chat-composer-actions] button,
   [data-scroll-to-end="true"], [data-slot="voice-input-pill"] {
@@ -467,13 +449,22 @@
   }
 
   /* Menus and floating surfaces share a single raised material. Large content viewers keep their opaque backing. */
-  [data-slot]:where([data-slot="popover-popup"]:not(.bg-transparent):not(:has([data-thread-details-card])), [data-slot="preview-card-popup"], [data-slot="command-overlay-popup"], [data-slot="toast-popup"]) {
+  [data-slot]:where([data-slot="popover-popup"]:not(.bg-transparent):not(:has([data-thread-details-card])), [data-slot="command-overlay-popup"], [data-slot="toast-popup"]) {
     background: var(--pg-popup) !important;
     background-clip: border-box !important;
     border-color: transparent !important;
     border-radius: 12px !important;
     box-shadow: var(--pg-pop-shadow) !important;
     backdrop-filter: var(--pg-glass-filter) !important;
+  }
+  /* The pointer can open a thread preview while a panel is resizing. Paint
+     the card once without sampling the changing conversation beneath it. */
+  [data-slot="preview-card-popup"] {
+    background: var(--pg-menu-base) !important;
+    backdrop-filter: none !important;
+    border-color: transparent !important;
+    border-radius: 12px !important;
+    box-shadow: var(--pg-pop-shadow) !important;
   }
   [data-slot="command-dialog-popup"],
   [data-slot="dialog-popup"].dialog-glass:not([data-app-modal],.bg-transparent),
@@ -527,7 +518,7 @@
     [data-slot="menu-shortcut"] { letter-spacing: .015em; }
   }
   [data-slot="menu-separator"], [data-slot="select-separator"] { background: var(--pg-rule-fine); }
-  [data-slot]:where([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="menu-checkbox-item"],[data-slot="menu-radio-item"],[data-slot="select-item"],[data-slot="autocomplete-item"],[data-slot="combobox-item"]):not([data-disabled]):is([data-highlighted],[data-popup-open]),
+  [data-slot]:where([data-slot="menu-item"],[data-slot="menu-sub-trigger"],[data-slot="menu-checkbox-item"],[data-slot="menu-radio-item"],[data-slot="select-item"],[data-slot="autocomplete-item"],[data-slot="combobox-item"]:not([data-model-picker-content] *)):not([data-disabled]):is([data-highlighted],[data-popup-open]),
   [data-slot="command-item"][data-active="true"]:not([data-disabled],[data-composer-item-id]) {
     --contrast-accent: var(--pg-choice);
     --contrast-accent-foreground: white;
@@ -546,6 +537,36 @@
     background-color: rgb(255 255 255 / 19%);
     color: white;
     border-color: transparent;
+  }
+
+  /* The checkmark and tint follow the value. A neutral highlight follows
+     the pointer or active descendant without implying a model change. */
+  [data-model-picker-sidebar] button[aria-pressed="true"]:not([aria-disabled="true"]),
+  [data-model-picker-content] [data-slot="combobox-item"][data-selected]:not([data-disabled]) {
+    background-color: color-mix(in srgb, var(--pg-focus) 10%, transparent) !important;
+  }
+  [data-model-picker-sidebar] button:focus-visible {
+    outline: 2px solid var(--pg-focus);
+    outline-offset: -2px;
+  }
+  [data-model-picker-content] [data-slot="combobox-item"]:not([data-disabled]) {
+    & .text-left > :is(.text-muted-foreground\/70, span[dir="auto"]) { color: var(--pg-status); }
+    & .lucide-check { color: var(--pg-model-check); stroke-width: 2.5; }
+    &[data-highlighted] {
+      --contrast-foreground: var(--pg-ink);
+      --contrast-accent-foreground: var(--pg-ink);
+      color: var(--pg-ink) !important;
+      &:not([data-selected]) { background-color: var(--pg-hover) !important; }
+      &:not(:hover) {
+        outline: 1px solid color-mix(in srgb, var(--pg-status) 81%, transparent);
+        outline-offset: -1px;
+        @media (prefers-contrast: more) {
+          outline: 2px solid var(--pg-ink);
+          outline-offset: -2px;
+        }
+      }
+      & [aria-hidden="true"].self-end.text-foreground { color: var(--pg-ink); }
+    }
   }
 
   /* The command drawer sits one rem over the editor by default. Make it a separate palette. */
@@ -651,7 +672,7 @@
         color: var(--contrast-secondary-label);
         background: transparent;
         gap: .25rem;
-        font-size: .6875rem;
+        font-size: .75rem;
         line-height: 1rem;
         font-weight: 450;
         padding: 0;
@@ -785,6 +806,10 @@
   [data-context-menu="true"][role="menu"] {
     border: 0 !important;
   }
+  /* Give grouped root menus breathing room. Keep short menus and submenus content-sized. */
+  [data-context-menu="true"][data-level="0"]:has(> div > [data-context-menu-separator]) {
+    min-width: min(15.5rem, calc(100vw - .5rem)) !important;
+  }
   [data-context-menu="true"][role="menu"] > div {
     padding: .3125rem .375rem !important;
   }
@@ -801,8 +826,10 @@
     font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif !important;
     font-size: .8125rem !important;
     line-height: 1.125rem !important;
-    font-weight: 432 !important;
-    letter-spacing: -.0027em !important;
+    /* macOS menu lettering uses system smoothing even when the editor uses grayscale. */
+    -webkit-font-smoothing: auto;
+    font-weight: 410 !important;
+    letter-spacing: -.0015em !important;
     background: transparent !important;
     transition: none !important;
   }
@@ -857,8 +884,10 @@
     [data-toolbar-control].border-transparent,
     [data-slot="toggle"].border-transparent:not([data-slot="toggle-group"] *)
   ):not([data-sidebar-row],[data-sidebar="trigger"],[data-context-menu] *,[data-composer-item-id],[data-scroll-to-end],.bg-message-action,.bg-primary,.bg-destructive,.bg-secondary,[class*=":text-destructive"],[class*=":bg-destructive"],[class*=":bg-warning"])) {
+    button:scope::before { border-radius: inherit; }
     button:scope {
-      /* Press feedback uses a tint. Avoid reserving a scale layer for every icon in the conversation. */
+      /* Apply the tint in one frame, even when a panel moves the hovered button. */
+      transition: none;
       will-change: auto;
       --pg-hit-radius: .5rem;
       --control-radius: var(--pg-hit-radius);
@@ -868,7 +897,22 @@
       border-color: transparent !important;
       &.size-4, &.size-5, &.h-5 { --pg-hit-radius: .32rem; }
       &.size-6, &.h-6 { --pg-hit-radius: .414rem; }
-      &::before { border-radius: inherit; }
+      /* The composer picker shares the toolbar hit target. Keep the label
+         and provider badge still as the pointer moves in and out. */
+      &[data-chat-provider-model-picker][data-composer-shortcut] {
+        --pg-hit-radius: 2rem;
+        & [data-chat-provider-model-picker-icon] .self-end[aria-hidden="true"] {
+          margin-bottom: -.0625rem !important;
+        }
+        @media (prefers-contrast: no-preference) {
+          --pg-on: color-mix(in srgb, var(--pg-focus) 10%, transparent);
+          --pg-on-hover: var(--pg-on);
+          &:hover:not(:active,:disabled,[aria-disabled="true"],[data-disabled],[data-popup-open],[aria-expanded="true"]) {
+            background-color: color-mix(in srgb, var(--pg-hover) 68%, transparent) !important;
+            & [data-composer-control-label] { color: var(--pg-status); }
+          }
+        }
+      }
       &:not(:focus-visible) { box-shadow: none !important; }
       &:where([data-size="icon"],[aria-label]:has(> svg:only-child)):where(:not([class*="text-success"],[class*="text-destructive"],[class*="text-warning"])) {
         color: var(--pg-status);
@@ -884,7 +928,6 @@
           background-color: var(--pg-down) !important;
           color: var(--pg-ink);
           scale: 1 !important;
-          transition-duration: 0ms !important;
         }
       }
       &:focus-visible {
@@ -892,10 +935,6 @@
         outline-offset: -1px;
         box-shadow: none !important;
       }
-      @media (prefers-reduced-motion: no-preference) {
-        transition: color 90ms ease-out, background-color 100ms ease-out;
-      }
-      @media (prefers-reduced-motion: reduce) { transition: none; }
     }
   }
   @media (prefers-contrast: more) {
@@ -913,12 +952,12 @@
   /* Three independent layout buttons. Draw their window frames at the same optical size as the sidebar switch. */
   [data-panel-layout-controls] {
     gap: .25rem;
+    & button:enabled:hover { color: var(--pg-ink) !important; }
     & button {
       --control-radius: .5rem;
       --control-icon-color: currentColor;
       flex: 0 0 auto;
       color: var(--pg-status) !important;
-      &:enabled:hover { color: var(--pg-ink) !important; }
       min-width: var(--workspace-titlebar-control-size, 1.75rem) !important;
       height: var(--workspace-titlebar-control-size, 1.75rem) !important;
       padding-inline: .1875rem;
@@ -1005,8 +1044,9 @@
       }
       & > svg { color: var(--pg-ink); }
     }
-    &:has(input:focus-visible):not(:hover)::before {
-      box-shadow: inset 0 0 0 .75px color-mix(in srgb, var(--pg-status) 21%, transparent);
+    &:has(input:focus-visible)::before {
+      outline: 1px solid var(--pg-status);
+      outline-offset: -1px;
     }
     & button {
       --pg-hit-radius: .375rem !important;
@@ -1070,6 +1110,29 @@
     background: var(--app-theme-canvas) !important;
     border-color: var(--pg-rule);
   }
+  /* Match the canvas only while T3 explicitly suspends a guest view. */
+  [data-preview-viewport][data-preview-rendering="suspended"],
+  [data-preview-viewport][data-preview-rendering="suspended"] webview[data-preview-tab] {
+    background-color: var(--app-theme-canvas);
+  }
+  /* Start on the panel's own 1px border. The adjacent scroll track stays usable. */
+  [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"].border-l > .cursor-col-resize[role="separator"],
+  [data-right-panel-surface-content] aside.border-l > .cursor-col-resize[role="separator"][aria-valuenow] {
+    left: -1px;
+    min-width: 8px;
+    & > span[aria-hidden="true"] {
+      left: 1px;
+      width: 2px;
+      transition: none;
+    }
+    &:hover > span[aria-hidden="true"] { background-color: var(--pg-side-label); }
+    &:is(:active,:focus-visible) > span[aria-hidden="true"] { background-color: var(--pg-focus); }
+  }
+  /* Give the resize handle its own strip. The timeline measures its jump rail
+     from the column edge, so moving the rail alone would cover narrow text. */
+  [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] [data-side-chat-pane] [data-chat-column] {
+    margin-left: 8px;
+  }
   [data-right-panel-tabbar] {
     background: transparent !important;
     & button:not(:disabled,[aria-disabled="true"]):not([data-panel-layout-controls] *) {
@@ -1123,6 +1186,11 @@
     background-color: var(--terminal-background) !important;
     border-color: var(--pg-rule);
     &[data-terminal-owner="drawer"] { padding: .3125rem .375rem .125rem; }
+    &[data-terminal-owner="drawer"] > .cursor-row-resize {
+      min-height: 8px;
+      &:hover { box-shadow: inset 0 2px var(--pg-side-label); }
+      &:active { box-shadow: inset 0 2px var(--pg-focus); }
+    }
     &[data-terminal-owner="right-panel"] { padding: .25rem .375rem; }
     & > .pointer-events-none.absolute:has(> .pointer-events-auto.inline-flex) {
       top: .5rem;
@@ -1247,6 +1315,10 @@
       border: 0;
       padding: 1.125rem 1rem 1rem;
       flex-shrink: 0;
+      & button::before { box-shadow: none !important; border-radius: inherit !important; }
+      & button:is([data-slot="alert-dialog-close"],.border-input):enabled:hover { background: var(--pg-down) !important; }
+      & button.bg-destructive:enabled:hover { background: var(--pg-alert-strong) !important; }
+      & button:enabled:active { box-shadow: inset 0 0 0 100px var(--pg-hover) !important; transition: none; }
       & button {
         --control-radius: 999px;
         flex: 1 1 5rem;
@@ -1265,19 +1337,15 @@
         overflow-wrap: anywhere;
         scale: 1 !important;
         box-shadow: inset 0 0 0 .5px var(--pg-hover), inset 0 .75px 0 var(--pg-falloff) !important;
-        &::before { box-shadow: none !important; border-radius: inherit !important; }
         &:is([data-slot="alert-dialog-close"],.border-input) {
           background: var(--pg-alert-dim) !important;
           color: var(--pg-alert-ink);
-          &:enabled:hover { background: var(--pg-down) !important; }
         }
         &.bg-destructive {
           background: linear-gradient(180deg, rgb(255 255 255 / .045), transparent),var(--pg-alert-wash) !important;
           color: var(--pg-alert-danger) !important;
-          &:enabled:hover { background: var(--pg-alert-strong) !important; }
         }
         &:focus-visible { outline: 2px solid var(--pg-focus); outline-offset: 1px; }
-        &:enabled:active { box-shadow: inset 0 0 0 100px var(--pg-hover) !important; transition: none; }
       }
     }
     @media (max-height: 21rem) {
@@ -1310,6 +1378,7 @@
     overflow: clip;
     color: var(--pg-ink);
     -webkit-font-smoothing: antialiased;
+    & > button::before { box-shadow: none; background: transparent; border: none; }
     & > button {
       flex: 0 1 auto;
       --control-icon-color: currentColor;
@@ -1338,7 +1407,6 @@
         color: var(--pg-status);
         stroke-width: 1.8;
       }
-      &::before { box-shadow: none; background: transparent; border: none; }
       & + button::after {
         content: "";
         position: absolute;
@@ -1365,38 +1433,31 @@
     }
   }
 
-  /* Let the transparent viewer wrap the image instead of frosting its 92vw event surface. */
-  :root {
-    --pg-viewer-dim: rgb(250 250 250 / .77);
-    --pg-viewer-surface: rgb(250 250 250 / .90);
-    --pg-viewer-filter: blur(12px) saturate(.68);
+  /* Match T3's media backdrop without the glass used for ordinary dialogs.
+     Use the media dialog's exact utility class. Testing the entire class
+     attribute inside :has() slows unrelated timeline updates. */
+  [data-slot="dialog-backdrop"]:has(~ [data-slot="dialog-viewport"] [data-slot="dialog-popup"].\[--media-width\:92vw\]) {
+    background: rgb(0 0 0 / .75) !important;
+    backdrop-filter: none !important;
+    @media (prefers-reduced-motion: reduce) { transition: none; }
   }
-  :root.dark {
-    --pg-viewer-dim: rgb(29 29 29 / .76);
-    --pg-viewer-surface: rgb(40 40 40 / .94);
-  }
-  [data-slot="dialog-backdrop"]:has(~ [data-slot="dialog-viewport"] [data-slot="dialog-popup"][class*="--media-width:"]) {
-    background: var(--pg-viewer-dim) !important;
-    backdrop-filter: var(--pg-viewer-filter) !important;
-  }
-  [data-slot="dialog-viewport"] [data-slot="dialog-popup"][class*="--media-width:"] {
+  [data-slot="dialog-viewport"] [data-slot="dialog-popup"].\[--media-width\:92vw\] {
     background: transparent !important;
     border-color: transparent !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    :root, :root.dark {
-      --pg-viewer-dim: var(--app-theme-canvas);
-      --pg-viewer-filter: none;
-      --pg-viewer-surface: var(--pg-sheet-base);
+    /* Native rem-based touch targets can reach into the photo or the next action. */
+    @media (pointer: coarse) {
+      & > button.absolute::after { min-width: 44px; min-height: 44px; }
+      & > .relative.isolate > .contain-inline-size button::after { min-width: 0; min-height: 0; }
     }
   }
-  [data-slot="dialog-viewport"]:has([data-slot="dialog-popup"][class*="--media-width:"]) {
+  [data-slot="dialog-viewport"]:has([data-slot="dialog-popup"].\[--media-width\:92vw\]) {
     padding-inline: min(4vw, 1rem);
     justify-items: center;
   }
-  [data-slot="dialog-popup"][class*="--media-width:"]:not(:has([role="region"] img)) {
+  [data-slot="dialog-popup"].\[--media-width\:92vw\]:not(:has([role="region"] img)) {
+    --pg-viewer-surface: var(--pg-sheet-base);
     & .relative.isolate:has(> .contain-inline-size > span[aria-live="polite"]):not(:has(> .invisible)) {
       --pg-gutter: min(5px, 1.25vw);
       --pg-frame: 16px;
@@ -1428,6 +1489,7 @@
           --control-icon-color: currentColor;
           width: 1.75rem !important;
           height: 1.75rem !important;
+          @media (pointer: coarse) { width: 44px !important; height: 44px !important; }
           color: var(--pg-status) !important;
           background: transparent !important;
           border-color: transparent !important;
@@ -1439,7 +1501,6 @@
           &:not(:disabled,[aria-disabled=true]):is(:active,[aria-pressed=true]) { background: var(--pg-down) !important; color: var(--pg-ink) !important; }
           &:focus-visible { outline: 2px solid var(--pg-focus); outline-offset: -1px; }
         }
-        & > button:last-child { order: -1; }
       }
       @media (max-width: 39.99rem) {
         width: max-content;
@@ -1452,84 +1513,70 @@
       color: var(--pg-ink);
       border-color: transparent;
       border-radius: 50%;
-      &:enabled:hover { background: var(--pg-card); }
     }
+    & > button.absolute:enabled:hover { background: var(--pg-card); }
     @media (prefers-reduced-motion: reduce) { transition: none !important; }
   }
-  /* Standard stills occupy their exact image rectangle. The dialog remains the event target. */
-  [data-slot="dialog-popup"][class*="--media-width:"]:has(> .relative.isolate > .contain-inline-size > span[aria-live="polite"]):has([role="region"] img):not(:has(video,canvas)) {
-    border: none !important;
-    padding: 0 !important;
-    & > .relative.isolate:has([role="region"] img) {
-      position: static;
-      isolation: auto;
-      z-index: auto;
-      width: auto;
-      min-width: 0;
-      max-width: var(--media-width);
-      padding: 0;
-      margin: 0;
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      backdrop-filter: none;
+  /* Keep the photo slightly above the window midpoint. Reserve space below
+     for the toolbar's height and the title bar. Safe alignment stops the
+     lift when a tall photo reaches the top inset. */
+  [data-slot="dialog-viewport"]:has([data-slot="dialog-popup"].\[--media-width\:92vw\] [role="region"] img) {
+    padding-block: calc(var(--media-dialog-titlebar-height, 0px) + 8px) 8px;
+  }
+  [data-slot="dialog-popup"].\[--media-width\:92vw\]:has([role="region"] img) {
+    --pg-media-lift: calc(2.25vh + var(--media-dialog-titlebar-height, 0px) / 2);
+    max-height: none;
+    justify-content: safe center;
+    & > button.absolute {
+      max-width: 40px;
+      max-height: 40px;
+      @media (width >= 40rem) { top: calc(50% - min(var(--pg-media-lift), 30px)); }
+    }
+    & [role="region"] {
+      /* Preserve overflow:auto for dragging, scrolling, and keyboard panning. */
+      @media (prefers-contrast: no-preference) {
+        scrollbar-width: none;
+        &::-webkit-scrollbar { display: none; }
+      }
+      &[style*="zoom-in"] { cursor: default !important; }
+    }
+    & > .relative.isolate:not(:has(> .contain-inline-size.invisible)) {
+      --pg-media-action: clamp(30px, 2rem, 40px);
+      @media (pointer: coarse) { --pg-media-action: 44px; }
+      flex-shrink: 0;
+      margin-block-end: calc(2 * var(--pg-media-lift) + var(--pg-media-action) + 8px);
+      /* Empty space in the toolbar should dismiss the preview like the backdrop. */
+      pointer-events: none;
+      & [role="region"], & button:enabled { pointer-events: auto; }
       & > .contain-inline-size {
-        position: absolute;
-        inset: 0 0 auto;
-        z-index: 3;
-        width: auto;
-        height: 2rem;
-        min-width: 0 !important;
-        gap: .3125rem;
-        padding: 0;
-        margin: 0;
-        pointer-events: none;
+        /* Only visible actions set the minimum width, including on a tiny image. */
+        contain: none;
+        min-width: max-content;
+        justify-content: flex-end;
+        margin-bottom: 8px;
+        gap: 6px;
+        /* Keep the filename and gallery position available to screen readers. */
         & > span[aria-live="polite"] {
+          position: absolute;
+          width: 1px;
+          height: 1px;
           clip-path: inset(50%);
-          min-width: 0;
-          flex: 1 1 0;
-          margin: 0;
         }
-        & > button:last-child { order: -1; }
+        & button {
+          width: var(--pg-media-action);
+          height: var(--pg-media-action);
+          padding: 0;
+          border-radius: .5rem;
+          color: white;
+          background: rgb(0 0 0 / .65);
+          box-shadow: 0 0 0 1px rgb(255 255 255 / .16);
+          & > svg { width: 1rem; height: 1rem; color: currentColor; }
+          &:not(:disabled,[aria-disabled=true]):hover { background: rgb(0 0 0 / .82); }
+          &:not(:disabled,[aria-disabled=true]):active { background: rgb(0 0 0 / .94); }
+          &:focus-visible { outline: 2px solid white; outline-offset: -2px; }
+        }
       }
-      & [role="region"]:has(img), & img {
-        border: 0;
-        background: transparent !important;
-        border-radius: 0;
-        box-shadow: none !important;
-        filter: none;
-      }
-      & [role="region"]:focus-visible { outline: 1.5px solid var(--pg-focus); outline-offset: 2px; }
     }
-    button:is(& > .absolute, & .contain-inline-size button) {
-      --control-icon-color: currentColor;
-      pointer-events: auto;
-      width: 2rem !important;
-      height: 2rem !important;
-      padding: 0 !important;
-      color: var(--pg-status) !important;
-      border: 0 !important;
-      background: transparent !important;
-      border-radius: .56rem !important;
-      box-shadow: none !important;
-      backdrop-filter: none;
-      scale: 1 !important;
-      &::before, &::after { box-shadow: none !important; background: transparent !important; border: 0; }
-      & > svg {
-        margin: 0;
-        width: 1.125rem !important;
-        height: 1.125rem !important;
-        color: currentColor;
-        stroke-width: 1.75;
-      }
-      &:not(:disabled,[aria-disabled="true"]):hover { background: var(--pg-hover) !important; color: var(--pg-ink) !important; }
-      &:not(:disabled,[aria-disabled="true"]):is(:active,[aria-pressed=true]) { background: var(--pg-down) !important; color: var(--pg-ink) !important; }
-      &:focus-visible { outline: 2px solid var(--pg-focus) !important; outline-offset: -1px; }
-      @media (prefers-reduced-motion: no-preference) { transition: color 90ms ease-out, background-color 100ms ease-out; }
-      @media (pointer: coarse) { width: 2.5rem !important; height: 2.5rem !important; }
-    }
-    & > button.absolute > svg { width: 1.375rem !important; height: 1.375rem !important; stroke-width: 1.75; }
     @media (prefers-reduced-motion: reduce) { &, & button { transition: none !important; } }
   }
 
@@ -1575,4 +1622,24 @@
     outline: 2px solid Highlight !important;
     outline-offset: -2px;
   }
+}
+
+/* T3 sets the end inset on the canvas when the details card makes room for a
+   panel. Only the layout wrappers consume it. Keep it out of message bodies,
+   code blocks and the editor. Preserve T3's percentage expressions verbatim. */
+@property --chat-lane-inset-end {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0px;
+}
+[data-chat-canvas] :is(
+  [data-workspace-area],
+  [data-assistant-citation-viewport],
+  .messages-timeline-scroll,
+  .chat-composer-lane,
+  .chat-banner-lane,
+  .chat-scroll-to-bottom,
+  .pe-\(--chat-lane-inset-end\)
+) {
+  --chat-lane-inset-end: inherit;
 }

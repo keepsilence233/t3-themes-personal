@@ -4,6 +4,41 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import theme from './theme.json' with { type: 'json' }
+
+// These pairs are opaque in the palette. Translucent rows and keyboard
+// highlights also need to be checked on their actual rendered backgrounds.
+function luminance(hex: string): number {
+  assert.match(hex, /^#[0-9a-f]{6}$/i)
+  function linear(offset: number): number {
+    const c = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5)
+}
+
+for (const [mode, colors] of Object.entries({ light: theme.colors, dark: theme.variants.dark })) {
+  test(`${mode} keeps contrast for text, actions and focus on their intended surfaces`, () => {
+    const pairs = [
+      ['textMuted', 'canvas', 4.5],
+      ['secondaryLabel', 'canvas', 4.5],
+      ['placeholder', 'canvas', 4.5],
+      ['mutedForeground', 'muted', 4.5],
+      ['sidebarMutedForeground', 'sidebar', 4.5],
+      ['accentForeground', 'accent', 4.5],
+      ['errorForeground', 'errorSurface', 4.5],
+      ['warningForeground', 'warningSurface', 4.5],
+      ['terminalForeground', 'terminalBackground', 4.5],
+      ['focus', 'canvas', 3],
+    ] as const
+    for (const [fg, bg, minimum] of pairs) {
+      const a = luminance(colors[fg])
+      const b = luminance(colors[bg])
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      assert.ok(ratio >= minimum, `${fg} on ${bg} has contrast ${ratio.toFixed(3)}, expected >= ${minimum}`)
+    }
+  })
+}
 
 test('builds an importable theme and checks the artifact without writing', t => {
   const dir = mkdtempSync(join(tmpdir(), 't3-macos-liquid-'))
