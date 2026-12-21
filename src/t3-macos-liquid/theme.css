@@ -1232,7 +1232,7 @@
     }
   }
 
-  /* Standard confirmations. The header scrolls independently on short screens, leaving both actions reachable. */
+  /* Confirmations share the placement of the macOS delete alert. */
   :root {
     --pg-alert-material: color-mix(in srgb, #fafafa calc(18% + var(--pg-alpha) * .82), transparent);
     --pg-alert-ink: #161616;
@@ -1251,24 +1251,34 @@
     --pg-alert-strong: rgb(255 69 58 / .23);
     --pg-alert-dim: rgb(255 255 255 / .11);
   }
-  [data-slot="alert-dialog-viewport"]:has([data-slot="alert-dialog-popup"] > [data-slot="alert-dialog-header"]:first-child + [data-slot="alert-dialog-footer"]:last-child) {
+  /* Some questions use a normal dialog with just a header and actions. */
+  [data-slot="alert-dialog-viewport"],
+  [data-slot="dialog-viewport"]:has(> [data-slot="dialog-popup"]:not([data-app-modal]) > [data-slot="dialog-header"]:first-child + [data-slot="dialog-footer"]):not(:has(input,textarea,form)) {
+    --pg-alert-inset: min(1rem, 3vmin);
     display: grid;
     grid-template-rows: minmax(0,1fr);
+    grid-template-columns: minmax(0,1fr);
     place-items: center;
-    padding: min(1rem, 3vmin);
+    padding: var(--pg-alert-inset);
+    & > :is([data-slot="alert-dialog-popup"],[data-slot="dialog-popup"]) {
+      grid-row: 1;
+      /* Aim for 27% of the window height. Keep the top edge visible and
+         leave the app's translate and scale for nested dialogs intact. */
+      transform: translateY(clamp(-23dvh, calc(50% - 50dvh + var(--pg-alert-inset)), 0px));
+      /* Move in sync with the previous theme's translate during a live update. */
+      transition-property: scale, opacity, translate, transform;
+    }
+  }
+  /* Long translations in full-size dialogs also need room to wrap. */
+  :is([data-slot="alert-dialog-footer"],[data-slot="dialog-footer"]) > button {
+    max-width: 100%;
+    min-height: min-content;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   [data-slot="alert-dialog-popup"]:has(> [data-slot="alert-dialog-header"]:first-child + [data-slot="alert-dialog-footer"]:last-child):not(:has(input,textarea,form)) {
-    grid-row: 1;
     box-sizing: border-box;
     max-width: min(19.25rem, 100%) !important;
-    &:not([data-nested],[data-nested-dialog-open]) {
-      translate: 0 clamp(max(-7dvh, -4.5rem), calc(50% - 50dvh + min(1rem,3vmin)), 0px);
-    }
-    /* Match the height of the system alert. Tall messages keep the viewport inset. */
-    &:not([data-nested],[data-nested-dialog-open]):has(> [data-slot="alert-dialog-footer"] > [data-slot="alert-dialog-close"]:first-child + button.bg-destructive:last-child) {
-      translate: 0 clamp(-23dvh, calc(50% - 50dvh + min(1rem,3vmin)), 0px);
-    }
-    max-height: calc(100dvh - min(2rem, 6vmin));
     background: var(--pg-alert-material) !important;
     border: 0 !important;
     border-radius: 1.375rem !important;
@@ -1322,8 +1332,9 @@
       & button {
         --control-radius: 999px;
         flex: 1 1 5rem;
+        /* Wrap whole actions before breaking a label across lines. */
+        min-width: fit-content;
         transition: color 85ms ease-out, background-color 95ms ease-out;
-        min-width: 0;
         min-height: 1.9375rem;
         height: auto;
         padding: .25rem .55rem;
@@ -1333,8 +1344,6 @@
         font-size: .8125rem;
         line-height: 1rem;
         font-weight: 490;
-        white-space: normal;
-        overflow-wrap: anywhere;
         scale: 1 !important;
         box-shadow: inset 0 0 0 .5px var(--pg-hover), inset 0 .75px 0 var(--pg-falloff) !important;
         &:is([data-slot="alert-dialog-close"],.border-input) {
