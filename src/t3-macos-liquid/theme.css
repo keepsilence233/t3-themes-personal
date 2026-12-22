@@ -275,6 +275,111 @@
   [data-thread-details-card] :is([data-slot="button"],[data-slot="menu-trigger"]) {
     border-radius: .55rem;
   }
+  @property --pg-details-batch { syntax: "*"; inherits: false; initial-value: ready; }
+  @property --pg-details-initial { syntax: "*"; inherits: false; initial-value: ready; }
+
+  /* Open from the right at the final measured height. Keep the card's
+     right edge, labels and the floating preview vertically stationary. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-thread-details-panel="inline"] { container-name: pg-list-panel; }
+    [data-thread-details-panel="inline"] > [data-thread-details-card] {
+      transform-origin: right center;
+      transition: scale 290ms cubic-bezier(.25,.5,.25,1), opacity 180ms cubic-bezier(.25,.4,.3,1);
+      @starting-style { scale: 0.875 1; opacity: 0; }
+
+      /* The inner scroll area runs the reciprocal scale on the same
+         clock. The second curve approximates 1 / scale, keeping labels
+         at reading size while the left edge opens. */
+      & > * > [data-slot="scroll-area-viewport"] {
+        transform-origin: 60% center;
+        transition: scale 290ms cubic-bezier(.243,.548,.239,1), opacity 150ms ease-out 38ms;
+        @starting-style { scale: 1.14286 1; opacity: 0; }
+      }
+      &:focus-within, &:focus-within > * > [data-slot="scroll-area-viewport"] { transition: none; }
+    }
+
+    /* Only on mount, allow 72ms for empty lists or 112ms if one is ready.
+       A first result during the empty interval gives its peer another
+       170ms. As soon as both are present, the card can open. Leave
+       T3's top transition alone while the thread search bar is open. */
+    [data-thread-details-panel="inline"][data-density="full"]:not(.transition-\[top\]) {
+      transition: --pg-details-batch 0s 72ms allow-discrete, --pg-details-initial 0s 112ms allow-discrete;
+      @starting-style { --pg-details-batch: waiting; }
+      &:has(
+        :is([data-thread-details-block-id="servers"],[data-thread-details-block-id="relationships"]) > [data-thread-details-block] > *
+      ) {
+        --pg-details-batch: partial;
+        transition-delay: 170ms, 112ms;
+        @starting-style { --pg-details-initial: waiting; }
+      }
+      /* The card starts as soon as both lists are ready. End the batch
+         promptly so later Side chats can fade independently. */
+      &:has([data-thread-details-block-id="servers"] > [data-thread-details-block] > *):has(
+        [data-thread-details-block-id="relationships"] > [data-thread-details-block] > *
+      ) {
+        --pg-details-batch: complete;
+        --pg-details-initial: complete;
+        transition-delay: 12ms;
+        @starting-style { --pg-details-initial: waiting; }
+      }
+    }
+    @container pg-list-panel style(--pg-details-batch: waiting) or style(--pg-details-initial: waiting) {
+      [data-thread-details-card]:not(:focus-within):has(
+        :is([data-thread-details-block-id="servers"],[data-thread-details-block-id="relationships"]) > [data-thread-details-block]:empty
+      ) {
+        opacity: 0;
+        pointer-events: none;
+        scale: 0.875 1;
+        & > * > [data-slot="scroll-area-viewport"] { scale: 1.14286 1; opacity: 0; }
+      }
+    }
+
+    /* A list can also arrive after the card is already visible. Let T3
+       take its final measurement once. Fade the new rows and the added
+       surface together, using their intrinsic heights only during entry. */
+    @supports (height: anchor-size(--pg-servers height)) {
+      [data-thread-details-panel="inline"][data-density="full"] {
+        /* The timing properties live on the panel, not on the wrappers
+           between it and each section. Skip row fades during batching. */
+        anchor-scope: --pg-servers, --pg-lineage, --pg-side;
+        & [data-thread-details-block-id="servers"] { --pg-list-anchor: --pg-servers; }
+        & [data-thread-details-block-id="relationships"] { --pg-list-anchor: --pg-lineage; }
+        /* Side chats can mount later inside an existing Lineage group. */
+        & [data-thread-side-chats-panel] { --pg-list-anchor: --pg-side; }
+        & [data-thread-side-chats-panel],
+        & :is([data-thread-details-block-id="servers"],[data-thread-details-block-id="relationships"]) > [data-thread-details-block] {
+          transition: opacity 135ms ease-out, anchor-name 0s 160ms allow-discrete;
+          @container pg-list-panel not (style(--pg-details-batch: waiting) or style(--pg-details-initial: waiting)) {
+            @starting-style { opacity: 0; anchor-name: var(--pg-list-anchor); }
+          }
+        }
+        & > [data-thread-details-card]:has([data-thread-side-chats-panel])::after,
+        &:has([data-thread-details-block-id="servers"] > [data-thread-details-block] > *)::after,
+        &:has([data-thread-details-block-id="relationships"] > [data-thread-details-block] > *)::before {
+          content: "";
+          position: absolute;
+          pointer-events: none;
+          z-index: 1;
+          inset: auto -10px -10px;
+          height: var(--pg-extension, 0px);
+          background: linear-gradient(transparent, var(--app-theme-canvas) 16px);
+          opacity: 0;
+          transition: opacity 150ms ease-out, --pg-extension 0s 150ms allow-discrete;
+          @container pg-list-panel not (style(--pg-details-batch: waiting) or style(--pg-details-initial: waiting)) {
+            @starting-style {
+              opacity: 1;
+              /* Resolve the anchors only while fading. Include the shadow,
+                 the soft edge and up to two dividers. Side chats already
+                 count towards the group when both arrive together. */
+              --pg-extension: min(calc(100% + 10px),
+                calc(anchor-size(--pg-servers height, 0px) +
+                  max(anchor-size(--pg-lineage height, 0px), anchor-size(--pg-side height, 0px)) + 28px));
+            }
+          }
+        }
+      }
+    }
+  }
   [data-user-message-bubble].bg-message {
     background: var(--app-theme-message-surface);
     color: var(--app-theme-message-foreground);
@@ -1633,6 +1738,58 @@
   }
 }
 
+/* Match h-7 sm:h-6 while streaming. If the message finishes before its
+   run, keep the same space while the final row shows Thinking. */
+[data-message-role="assistant"]:has(.chat-markdown[data-streaming]),
+.legend-list-content-container > div:has(
+  > :last-child > .messages-timeline-row-frame > [data-timeline-root] > [data-timeline-row-id="live-activity-row"][data-timeline-row-kind="thinking"]
+) > :nth-last-child(2) > .messages-timeline-row-frame > [data-timeline-root] > [data-message-role="assistant"].pb-2 {
+  --pg-reply-actions: calc(6 * var(--spacing));
+  @media (width < 40rem) { --pg-reply-actions: calc(7 * var(--spacing)); }
+  & > div > [data-thread-find-text] + .tabular-nums { min-height: var(--pg-reply-actions); }
+
+  /* Without an action row, reserve the buttons and final pb-4. Keep
+     the mt-1.5 gap separate so it can collapse with a table's margin. */
+  &.pb-2 { padding-bottom: calc(var(--pg-reply-actions) + 4 * var(--spacing)); }
+  &.pb-2 > div > [data-thread-find-text]:last-child { margin-bottom: calc(1.5 * var(--spacing)); }
+}
+
+/* Only the final Thinking row can paint into that space. Keep the
+   child combinators here. Searching every virtual row slows scrolling. */
+.legend-list-content-container > div > :nth-last-child(2):has(
+  > .messages-timeline-row-frame > [data-timeline-root] > [data-message-role="assistant"].pb-2
+) + :last-child:has(
+  > .messages-timeline-row-frame > [data-timeline-root] > [data-timeline-row-id="live-activity-row"][data-timeline-row-kind="thinking"]
+) {
+  contain: layout style !important;
+  & > .messages-timeline-row-frame {
+    /* Button + gap + the difference between pb-4 and pb-2.
+       A taller status still contributes its extra height. */
+    --pg-reply-space: calc(9.5 * var(--spacing));
+    @media (width < 40rem) { --pg-reply-space: calc(10.5 * var(--spacing)); }
+    min-height: var(--pg-reply-space);
+    margin-top: calc(-1 * var(--pg-reply-space));
+  }
+}
+
+/* The browser preview is 320px wide. T3 leaves 32px beside the details
+   card and needs 12px beside the preview, so the two can share a column
+   from 300px up. Otherwise a late Servers list can move the preview over
+   the timeline and change its bottom inset when the right panel closes.
+   Leave short windows to T3 so it doesn't collapse the details sections. */
+@media (min-height: 50rem) {
+  /* Match on the measuring elements. A :has() on the canvas itself makes
+     scrolling re-evaluate the whole timeline. Keep the inline breakpoint. */
+  [data-chat-canvas] > [aria-hidden="true"]:has(~ [data-thread-details-panel="inline"]):has(~ div > [data-preview-mini-player^="browser:"]) {
+    &.w-\(--thread-details-panel-width\) {
+      min-width: 300px;
+    }
+    &.w-\(--chat-content-max-width\) {
+      min-width: calc(40rem - max(0px, 300px - var(--thread-details-panel-width)));
+    }
+  }
+}
+
 /* T3 sets the end inset on the canvas when the details card makes room for a
    panel. Only the layout wrappers consume it. Keep it out of message bodies,
    code blocks and the editor. Preserve T3's percentage expressions verbatim. */
@@ -1651,4 +1808,12 @@
   .pe-\(--chat-lane-inset-end\)
 ) {
   --chat-lane-inset-end: inherit;
+}
+
+/* Ticks live outside the scroller. Its sticky buttons start at the
+   content edge. Undo the start inset and T3's responsive padding
+   directly so a changing or percentage end inset cannot shift hits. */
+[data-chat-canvas] .messages-timeline-scroll > .sticky > [data-testid="timeline-minimap"] {
+  left: calc(-.75rem - var(--chat-lane-inset-start, 0px));
+  @media (width >= 640px) { left: calc(-3rem - var(--chat-lane-inset-start, 0px)); }
 }
