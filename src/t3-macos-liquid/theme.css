@@ -823,7 +823,9 @@
     border-radius: 9px;
   }
   :is([data-settings-page-scroll],[data-slot="dialog-popup"],[data-slot="alert-dialog-popup"],[data-slot="popover-popup"]) {
-    & [data-slot="select-trigger"], & [data-slot="button"].border-input {
+    /* AlertDialog.Close replaces the outline button's slot in full-size alerts. */
+    & [data-slot="select-trigger"], & [data-slot="button"].border-input,
+    & [data-slot="alert-dialog-footer"] > button[data-slot="alert-dialog-close"].border-input {
       --control-radius: 999px;
       border-radius: 999px;
     }

@@ -264,3 +264,30 @@ test('late side chats fade once without intercepting input or re-opening the car
   assert.equal(result.end.row, 1)
   assert.equal(result.start.width, result.end.width)
 })
+
+test('the update dialog gives Cancel and Update the same pill shape', async t => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  // The machine list separates the header and footer, unlike a compact alert.
+  await page.setContent(`<!doctype html>
+    <style>button { --control-radius: 8px; border-radius: var(--control-radius); height: 32px }</style>
+    <div data-slot="alert-dialog-popup">
+      <div data-slot="alert-dialog-header">Update 1 machine?</div>
+      <div><button data-slot="alert-dialog-close" class="border-input">Outside footer</button></div>
+      <div data-slot="alert-dialog-footer">
+        <p>One running thread will be interrupted.</p>
+        <button data-slot="alert-dialog-close" class="border-input">Cancel</button>
+        <button data-slot="button" class="bg-primary">Update</button>
+      </div>
+    </div>`)
+  await page.addStyleTag({ content: css })
+  const [outside, cancel, update] = await page.locator('button').evaluateAll((buttons: HTMLElement[]) =>
+    buttons.map(b => {
+      const style = getComputedStyle(b)
+      return [style.borderRadius, style.getPropertyValue('--control-radius').trim(), b.offsetHeight]
+    }))
+  assert.deepEqual(outside, ['8px', '8px', 32])
+  assert.deepEqual(update, ['999px', '999px', 32])
+  assert.deepEqual(cancel, update)
+})
