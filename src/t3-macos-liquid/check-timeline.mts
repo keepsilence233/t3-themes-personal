@@ -291,3 +291,28 @@ test('the update dialog gives Cancel and Update the same pill shape', async t =>
   assert.deepEqual(update, ['999px', '999px', 32])
   assert.deepEqual(cancel, update)
 })
+
+test('a maximized file hides chat but keeps the composer laid out for Quote', async t => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.setContent(`<!doctype html>
+    <style>[data-chat-column][inert] { width: 0 }</style>
+    <div data-chat-column data-chat-column-maximized-away="true" inert>
+      <div data-testid="composer-editor" contenteditable="true"></div>
+    </div>`)
+  await page.addStyleTag({ content: css })
+  const column = page.locator('[data-chat-column]')
+  const editor = page.getByTestId('composer-editor')
+  // Quote writes to the editor before T3 restores the split.
+  await editor.evaluate((el: HTMLElement) => { el.textContent = 'SKILL.md L6 to L9' })
+  assert.equal(await column.evaluate((el: Element) => getComputedStyle(el).contentVisibility), 'visible')
+  assert.equal(await editor.isVisible(), false)
+  assert.ok(await editor.evaluate((el: HTMLElement) => el.offsetWidth > 0 && el.offsetHeight > 0))
+  await column.evaluate((el: HTMLElement) => {
+    el.inert = false
+    el.dataset.chatColumnMaximizedAway = 'false'
+  })
+  assert.equal(await editor.isVisible(), true)
+  assert.equal(await editor.innerText(), 'SKILL.md L6 to L9')
+})

@@ -1204,14 +1204,14 @@
     --pg-keycap: rgb(255 255 255 / .075);
     --pg-terminal-tools: #2b2b2b;
   }
-  /* A maximized file leaves a zero-width, inert chat in the flex row. Keep
-     a valid measuring box for incoming messages. Skip the hidden descendants
-     until T3 restores the split. Never skip individual timeline rows. */
+  /* Keep the hidden chat measurable while the file panel is maximized.
+     Quote still updates the composer. Skipping its layout with
+     content-visibility can crash the renderer during that edit. */
   [data-chat-column][data-chat-column-maximized-away="true"][inert] {
     position: absolute;
     inset: 0;
     width: auto;
-    content-visibility: hidden;
+    visibility: hidden;
   }
   [data-preview-panel-mode="inline"][data-workspace-area="panel"] {
     background: var(--app-theme-canvas) !important;
