@@ -824,7 +824,7 @@
   }
   :is([data-settings-page-scroll],[data-slot="dialog-popup"],[data-slot="alert-dialog-popup"],[data-slot="popover-popup"]) {
     /* AlertDialog.Close replaces the outline button's slot in full-size alerts. */
-    & [data-slot="select-trigger"], & [data-slot="button"].border-input,
+    & [data-slot="select-trigger"], & [data-slot="button"].border-input:not([data-slot="group"] *),
     & [data-slot="alert-dialog-footer"] > button[data-slot="alert-dialog-close"].border-input {
       --control-radius: 999px;
       border-radius: 999px;
@@ -1054,6 +1054,117 @@
       outline: 1px solid var(--pg-status);
       outline-offset: -1px;
     }
+  }
+
+  /* Native macOS Tahoe Liquid Glass split capsule & unified file-preview toolbar (26px concentric capsule + circles). */
+  [data-surface-subheader]:has(> [data-file-breadcrumbs]) > :is([data-slot="button"],[data-slot="toggle"],[data-slot="menu-trigger"]).border-transparent {
+    --pg-hit-radius: 999px;
+    --control-radius: 999px;
+    width: 1.625rem !important;
+    height: 1.625rem !important;
+    min-width: 1.625rem !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+  }
+  [data-slot="group"]:has(> [data-toolbar-control].border-input) {
+    --control-radius: 999px;
+    --pg-split-surface: linear-gradient(180deg, #fff 0%, #f7f7f8 100%);
+    --pg-split-shadow: inset 0 .5px 0 rgb(255 255 255 / .95), 0 0 0 .5px rgb(0 0 0 / .11), 0 1px 2px rgb(0 0 0 / .045);
+    --pg-split-hover: rgb(0 0 0 / .06);
+    --pg-split-open: rgb(0 0 0 / .078);
+    --pg-split-active: rgb(0 0 0 / .11);
+    --pg-split-press-shadow: inset 0 .5px 1px rgb(0 0 0 / .07);
+    --pg-split-rule: rgb(0 0 0 / .09);
+    align-items: center;
+    height: 1.625rem;
+    padding: 2px;
+    gap: 0;
+    border-radius: var(--control-radius);
+    background: var(--pg-split-surface);
+    box-shadow: var(--pg-split-shadow);
+    &:has(> :is([data-slot="button"],[data-slot="menu-trigger"]):not(:disabled,[aria-disabled="true"],[data-disabled]):is(:hover,:active,:focus-visible,[data-popup-open],[aria-expanded="true"])) > [data-slot="separator"] {
+      opacity: 0;
+    }
+    & > :is([data-slot="button"],[data-slot="menu-trigger"]) {
+      --control-icon-color: currentColor;
+      height: 1.375rem !important;
+      border: 0 !important;
+      border-radius: var(--control-radius) !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      color: var(--pg-status);
+      transition: background-color 110ms ease-out, color 110ms ease-out, box-shadow 110ms ease-out;
+      will-change: auto;
+      &::before { display: none !important; }
+      & > svg { margin: 0 !important; }
+      &:not(:disabled,[aria-disabled="true"],[data-disabled]) {
+        &:hover {
+          background-color: var(--pg-split-hover) !important;
+          color: var(--pg-ink);
+        }
+        &:is([data-popup-open],[aria-expanded="true"],[aria-pressed="true"],[data-pressed]:not([data-pressed="false"])) {
+          background-color: var(--pg-split-open) !important;
+          color: var(--pg-ink);
+        }
+        &:active {
+          background-color: var(--pg-split-active) !important;
+          box-shadow: var(--pg-split-press-shadow) !important;
+          color: var(--pg-ink);
+          scale: 1 !important;
+          transition: none;
+        }
+      }
+      &:focus-visible {
+        outline: 2px solid var(--pg-focus) !important;
+        outline-offset: -1px;
+        box-shadow: none !important;
+      }
+    }
+    & > [data-slot="button"] {
+      min-width: 1.5rem;
+      width: auto !important;
+      padding-inline: .34375rem !important;
+      gap: .3125rem;
+    }
+    & > [data-slot="menu-trigger"] {
+      width: 1.25rem !important;
+      min-width: 1.25rem !important;
+      padding: 0 !important;
+      & > svg {
+        width: .6875rem !important;
+        height: .6875rem !important;
+        stroke-width: 2;
+        opacity: .76;
+        transition: opacity 110ms ease-out;
+      }
+      &:is(:hover,:active,[data-popup-open],[aria-expanded="true"]) > svg { opacity: 1; }
+    }
+    & > [data-slot="separator"] {
+      align-self: center;
+      width: 1px;
+      height: .625rem;
+      margin-inline: .5px;
+      border-radius: 1px;
+      background-color: var(--pg-split-rule) !important;
+      transition: opacity 110ms ease-out;
+      &::before { display: none !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      & > :is([data-slot="button"],[data-slot="menu-trigger"],[data-slot="separator"]),
+      & > [data-slot="menu-trigger"] > svg { transition: none !important; }
+    }
+    @media (prefers-contrast: more) {
+      box-shadow: 0 0 0 1px var(--pg-cut);
+    }
+  }
+  :root.dark [data-slot="group"]:has(> [data-toolbar-control].border-input) {
+    --pg-split-surface: linear-gradient(180deg, rgb(255 255 255 / .068) 0%, rgb(255 255 255 / .036) 100%);
+    --pg-split-shadow: inset 0 .5px 0 rgb(255 255 255 / .10), 0 0 0 .5px rgb(255 255 255 / .085), 0 1px 2px rgb(0 0 0 / .24);
+    --pg-split-hover: rgb(255 255 255 / .10);
+    --pg-split-open: rgb(255 255 255 / .13);
+    --pg-split-active: rgb(255 255 255 / .17);
+    --pg-split-press-shadow: inset 0 .5px 1px rgb(0 0 0 / .24);
+    --pg-split-rule: rgb(255 255 255 / .11);
   }
 
   /* Three independent layout buttons. Draw their window frames at the same optical size as the sidebar switch. */
@@ -1286,6 +1397,9 @@
   [data-right-panel-surface-content] [data-surface-subheader] {
     background-color: transparent;
     border-color: var(--pg-rule);
+  }
+  [data-preview-panel-mode="inline"] [data-right-panel-surface-content] [data-surface-subheader] {
+    border-bottom-color: transparent;
   }
   /* Keep terminal canvas, inset and tabs on the same opaque colour. */
   [data-thread-terminal-drawer] {

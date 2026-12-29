@@ -316,3 +316,65 @@ test('a maximized file hides chat but keeps the composer laid out for Quote', as
   assert.equal(await editor.isVisible(), true)
   assert.equal(await editor.innerText(), 'SKILL.md L6 to L9')
 })
+
+test('file preview split toolbar aligns as a concentric capsule with circular sibling buttons and transparent inline divider', async t => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.setContent(`<!doctype html>
+    <style>
+      [data-surface-subheader] { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #ccc }
+      [data-slot="group"] { display: inline-flex; box-sizing: border-box }
+      button { box-sizing: border-box }
+    </style>
+    <div data-slot="dialog-popup">
+      <div data-preview-panel-mode="inline">
+        <div data-right-panel-surface-content>
+          <div data-surface-subheader>
+            <div data-file-breadcrumbs>SKILL.md</div>
+            <div data-slot="group">
+              <button data-slot="button" data-toolbar-control class="border-input">Open</button>
+              <span data-slot="separator"></span>
+              <button data-slot="menu-trigger" data-toolbar-control class="border-input"><svg></svg></button>
+            </div>
+            <button data-slot="button" class="border-transparent">Wrap</button>
+          </div>
+        </div>
+      </div>
+    </div>`)
+  await page.addStyleTag({ content: css })
+  const metrics = await page.evaluate(() => {
+    const subheader = document.querySelector('[data-surface-subheader]')!
+    const group = document.querySelector<HTMLElement>('[data-slot="group"]')!
+    const open = group.querySelector<HTMLElement>('[data-slot="button"]')!
+    const trigger = group.querySelector<HTMLElement>('[data-slot="menu-trigger"]')!
+    const sep = group.querySelector<HTMLElement>('[data-slot="separator"]')!
+    const wrap = document.querySelector<HTMLElement>('[data-surface-subheader] > button.border-transparent')!
+    const restOpacity = Number(getComputedStyle(sep).opacity)
+    trigger.setAttribute('data-popup-open', '')
+    sep.getAnimations().forEach(a => a.finish())
+    const openOpacity = Number(getComputedStyle(sep).opacity)
+    return {
+      inlineBorder: getComputedStyle(subheader).borderBottomColor,
+      groupHeight: group.offsetHeight,
+      groupRadius: getComputedStyle(group).borderRadius,
+      openHeight: open.offsetHeight,
+      triggerHeight: trigger.offsetHeight,
+      openRadius: getComputedStyle(open).borderRadius,
+      triggerRadius: getComputedStyle(trigger).borderRadius,
+      wrapSize: [wrap.offsetWidth, wrap.offsetHeight, getComputedStyle(wrap).borderRadius],
+      restOpacity,
+      openOpacity,
+    }
+  })
+  assert.equal(metrics.inlineBorder, 'rgba(0, 0, 0, 0)')
+  assert.equal(metrics.groupHeight, 26)
+  assert.equal(metrics.groupRadius, '999px')
+  assert.equal(metrics.openHeight, 22)
+  assert.equal(metrics.triggerHeight, 22)
+  assert.equal(metrics.openRadius, '999px')
+  assert.equal(metrics.triggerRadius, '999px')
+  assert.deepEqual(metrics.wrapSize, [26, 26, '999px'])
+  assert.equal(metrics.restOpacity, 1)
+  assert.equal(metrics.openOpacity, 0)
+})
