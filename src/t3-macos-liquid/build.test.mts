@@ -56,11 +56,11 @@ test('builds an importable theme and checks the artifact without writing', t => 
   const dark = { canvas: '#1e1e1e', terminalBackground: '#1e1e1e', border: '#ffffff26' }
   const metadata = { version: 1, name: 'T3 macOS Liquid', appearance: 'light', colors, variants: { dark } }
   writeFileSync(config, JSON.stringify(metadata))
-  const rule = '  [data-slot="a  b"] { width: calc(100% - 1rem); }\n'
+  const rule = '  /* comment */ [data-slot="a  b"] { width: calc(100% - 1rem); }\n'
   writeFileSync(css, rule)
   assert.equal(run().status, 0)
   const output = readFileSync(dist, 'utf8')
-  assert.deepEqual(JSON.parse(output), { ...metadata, css: rule.trimStart() })
+  assert.deepEqual(JSON.parse(output), { ...metadata, css: '[data-slot="a  b"]{width: calc(100% - 1rem)}' })
   assert.equal(run('--check').status, 0)
   assert.match(run('--unknown').stderr, /Usage/)
 

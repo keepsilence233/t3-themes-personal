@@ -36,10 +36,31 @@ function build(config: unknown, css: string): string {
       throw new Error(`Missing ${role} in one palette`)
     }
   }
-  // Keep token boundaries, calc() whitespace, quoted values and escaped lines intact.
-  const compact = /\\\r?\n/.test(css) ? css : css.replace(/^[ \t]+/gm, '').replace(/\n{2,}/g, '\n')
+  // Strip comments and redundant punctuation whitespace while preserving
+  // quoted strings, calc() spaces, media queries and escaped lines intact.
+  const compact = /\\\r?\n/.test(css) ? css : compactCssLossless(css)
   if (!compact.trim()) throw new Error('Empty theme stylesheet')
   return JSON.stringify({ ...config, css: compact }, null, 2) + '\n'
+}
+
+function compactCssLossless(src: string): string {
+  const tokens = src.match(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^"'/]+|\/(?!\*)/g) ?? [src]
+  let out = ''
+  for (const tok of tokens) {
+    if (tok.startsWith('/*')) continue
+    if (tok.startsWith('"') || tok.startsWith("'")) {
+      out += tok
+      continue
+    }
+    out += tok
+      .replace(/^[ \t]+/gm, '')
+      .replace(/[ \t]+$/gm, '')
+      .replace(/\n{2,}/g, '\n')
+      .replace(/[ \t]*([{};,])[ \t]*/g, '$1')
+      .replace(/[ \t]+!important/g, '!important')
+      .replace(/;\n?\}/g, '}')
+  }
+  return out.replace(/\n{2,}/g, '\n').trim()
 }
 
 const args = process.argv.slice(2)
