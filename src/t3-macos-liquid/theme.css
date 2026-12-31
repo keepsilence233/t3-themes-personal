@@ -2239,12 +2239,6 @@ min-height: var(--pg-reply-space);
 margin-top: calc(-1 * var(--pg-reply-space));
 }
 }
-@media (min-height: 50rem) {
-[data-chat-canvas] > [aria-hidden="true"]:has(~ [data-thread-details-panel="inline"]):has(~ div > [data-preview-mini-player^="browser:"]) {
-&.w-\(--thread-details-panel-width\) { min-width: 300px; }
-&.w-\(--chat-content-max-width\) { min-width: calc(40rem - max(0px, 300px - var(--thread-details-panel-width))); }
-}
-}
 @property --chat-lane-inset-end {
 syntax: "*";
 inherits: false;

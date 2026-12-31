@@ -378,3 +378,37 @@ test('file preview split toolbar aligns as a concentric capsule with circular si
   assert.equal(metrics.restOpacity, 1)
   assert.equal(metrics.openOpacity, 0)
 })
+
+test('closing a floating browser preview does not resize canvas measuring elements', async t => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1412, height: 1007 } })
+  await page.setContent(`<!doctype html>
+    <style>
+      :root { --chat-content-max-width: 72rem; --thread-details-panel-width: 17.5rem; }
+      .w-\\(--chat-content-max-width\\) { width: var(--chat-content-max-width); min-width: 40rem; }
+      .w-\\(--thread-details-panel-width\\) { width: var(--thread-details-panel-width); }
+    </style>
+    <div data-chat-canvas>
+      <div aria-hidden="true" class="w-(--chat-content-max-width)"></div>
+      <div aria-hidden="true" class="w-(--thread-details-panel-width)"></div>
+      <div class="pointer-events-none absolute inset-0">
+        <section data-preview-mini-player="browser:tab-1"></section>
+      </div>
+      <aside data-thread-details-panel="inline"></aside>
+    </div>`)
+  await page.addStyleTag({ content: css })
+  const read = () => page.evaluate(() => {
+    const chat = document.querySelector('[data-chat-canvas] > .w-\\(--chat-content-max-width\\)')!
+    const details = document.querySelector('[data-chat-canvas] > .w-\\(--thread-details-panel-width\\)')!
+    return {
+      detailsWidth: Number.parseFloat(getComputedStyle(details).width),
+      chatMinWidth: Number.parseFloat(getComputedStyle(chat).minWidth),
+    }
+  })
+  const withPreview = await read()
+  await page.evaluate(() => document.querySelector('[data-preview-mini-player]')?.remove())
+  const withoutPreview = await read()
+  assert.deepEqual(withPreview, { detailsWidth: 280, chatMinWidth: 640 })
+  assert.deepEqual(withoutPreview, withPreview)
+})
