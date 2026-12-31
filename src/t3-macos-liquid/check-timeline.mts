@@ -412,3 +412,65 @@ test('closing a floating browser preview does not resize canvas measuring elemen
   assert.deepEqual(withPreview, { detailsWidth: 280, chatMinWidth: 640 })
   assert.deepEqual(withoutPreview, withPreview)
 })
+
+test('window-edge scrollers use inset pill scrollbars without leaking width into nested content', async t => {
+  const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+  await page.setContent(`<!doctype html>
+    <style>
+      :root { --app-scrollbar-width: 6px; }
+      .messages-timeline-scroll { width: 400px; height: 240px; overflow-y: scroll; scrollbar-gutter: stable both-edges; }
+      .legend-list-content-container { height: 1200px; }
+      [data-settings-page-scroll] { width: 400px; height: 240px; overflow-y: scroll; }
+      [data-settings-page-scroll] > div { height: 1200px; }
+    </style>
+    <div class="messages-timeline-scroll">
+      <div class="legend-list-content-container"><pre class="code"></pre></div>
+    </div>
+    <div data-settings-page-scroll><div></div></div>`)
+  await page.addStyleTag({ content: css })
+  const metrics = await page.evaluate(() => {
+    const timeline = document.querySelector<HTMLElement>('.messages-timeline-scroll')!
+    const list = timeline.querySelector<HTMLElement>('.legend-list-content-container')!
+    const code = list.querySelector<HTMLElement>('.code')!
+    const settings = document.querySelector<HTMLElement>('[data-settings-page-scroll]')!
+    const settingsBody = settings.firstElementChild as HTMLElement
+    const track = getComputedStyle(timeline, '::-webkit-scrollbar-track')
+    const thumb = getComputedStyle(timeline, '::-webkit-scrollbar-thumb')
+    return {
+      timelineGutter: (timeline.offsetWidth - timeline.clientWidth) / 2,
+      timelineSbVar: getComputedStyle(timeline).getPropertyValue('--app-scrollbar-width').trim(),
+      codeSbVar: getComputedStyle(code).getPropertyValue('--app-scrollbar-width').trim(),
+      settingsSbVar: getComputedStyle(settings).getPropertyValue('--app-scrollbar-width').trim(),
+      settingsBodySbVar: getComputedStyle(settingsBody).getPropertyValue('--app-scrollbar-width').trim(),
+      trackMarginBottom: Number.parseFloat(track.marginBottom),
+      thumbBorderRight: Number.parseFloat(thumb.borderRightWidth),
+      thumbRadius: thumb.borderRadius,
+      thumbClip: thumb.backgroundClip,
+      thumbBg: thumb.backgroundColor,
+    }
+  })
+  assert.equal(metrics.timelineGutter, 12)
+  assert.equal(metrics.timelineSbVar, '12px')
+  assert.equal(metrics.codeSbVar, '6px')
+  assert.equal(metrics.settingsSbVar, '12px')
+  assert.equal(metrics.settingsBodySbVar, '6px')
+  assert.equal(metrics.trackMarginBottom, 10)
+  assert.equal(metrics.thumbBorderRight, 3)
+  assert.equal(metrics.thumbRadius, '999px')
+  assert.equal(metrics.thumbClip, 'content-box')
+  assert.equal(metrics.thumbBg, 'rgba(0, 0, 0, 0.42)')
+  await page.emulateMedia({ contrast: 'more' })
+  const hcBg = await page.evaluate(() =>
+    getComputedStyle(document.querySelector('.messages-timeline-scroll')!, '::-webkit-scrollbar-thumb').backgroundColor)
+  assert.equal(hcBg, 'rgba(0, 0, 0, 0.56)')
+  await page.evaluate(() => document.documentElement.classList.add('dark'))
+  const hcDarkBg = await page.evaluate(() =>
+    getComputedStyle(document.querySelector('.messages-timeline-scroll')!, '::-webkit-scrollbar-thumb').backgroundColor)
+  assert.equal(hcDarkBg, 'rgba(255, 255, 255, 0.58)')
+  await page.emulateMedia({ contrast: 'no-preference' })
+  const darkBg = await page.evaluate(() =>
+    getComputedStyle(document.querySelector('.messages-timeline-scroll')!, '::-webkit-scrollbar-thumb').backgroundColor)
+  assert.equal(darkBg, 'rgba(255, 255, 255, 0.42)')
+})
